@@ -5,7 +5,8 @@ import org.dcm4che3.data.UID;
 import org.dcm4che3.data.VR;
 import org.nrg.dicom.dicomedit.pixels.PixelEditHandler;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
-import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -16,8 +17,8 @@ import java.util.Map;
 import java.util.Properties;
 
 
-@Component
 public class SimplePixelEditHandler implements PixelEditHandler {
+    private static final Logger logger = LoggerFactory.getLogger(SimplePixelEditHandler.class);
 
     @Override
     public boolean handles( String shape, String shapeProperties, String algorithm, String algorithmProperties, DicomObjectI dicomObject) {
