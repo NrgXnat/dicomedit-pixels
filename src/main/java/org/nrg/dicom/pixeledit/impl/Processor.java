@@ -339,8 +339,10 @@ public class Processor implements Closeable {
             int tag = dis.tag();
             if (dis.level() == 0 && tag == Tag.PixelData) {
                 imageDescriptor = new ImageDescriptor(attrs);
+//                byte[] bytes = readPixelData();
+//                attrs.setBytes( Tag.PixelData, VR.OW, bytes);
                 initDicomOutputStream();
-                processPixelData();
+//                processPixelData();
                 postPixelData = new Attributes(dis.bigEndian());
             } else {
                 dis.readValue(dis, attrs);
@@ -393,6 +395,20 @@ public class Processor implements Closeable {
         setPixelDataBulkData(vr);
     }
 
+    private void readPixelData() throws IOException {
+        if (decompressor != null)
+            initEncapsulatedPixelData();
+        VR vr;
+        if (decompressor != null) {
+            vr = VR.OW;
+            decompressPixelData();
+        } else {
+            vr = dis.vr();
+            copyPixelData();
+        }
+        setPixelDataBulkData(vr);
+    }
+
     private void initEncapsulatedPixelData() throws IOException {
         encapsulatedPixelData = new EncapsulatedPixelDataImageInputStream(dis, imageDescriptor);
     }
@@ -404,8 +420,8 @@ public class Processor implements Closeable {
         writeDataset();
         dos.writeHeader(Tag.PixelData, VR.OW, length + padding);
         for (int i = 0; i < imageDescriptor.getFrames(); i++) {
-            decompressFrame(i);
-            writeFrame();
+            BufferedImage bi = decompressFrame(i);
+            writeFrame( bi);
         }
         if (padding != 0)
             dos.write(0);
@@ -538,35 +554,36 @@ public class Processor implements Closeable {
     }
 
     private BufferedImage decompressFrame(int frameIndex) throws IOException {
+        BufferedImage bi;
         decompressor.setInput(decompressorParam.patchJPEGLS != null
                 ? new PatchJPEGLSImageInputStream(encapsulatedPixelData, decompressorParam.patchJPEGLS)
                 : encapsulatedPixelData);
         if (srcTransferSyntaxType == TransferSyntaxType.RLE)
-            initBufferedImage();
-        decompressParam.setDestination(originalBi);
+            bi = initBufferedImage();
+//        decompressParam.setDestination(originalBi);
         long start = System.currentTimeMillis();
-        originalBi = adjustColorModel(decompressor.read(0, decompressParam));
+        bi = decompressor.read(0, decompressParam);
+        bi = adjustColorModel( imageDescriptor, bi.getColorModel(), bi);
         long end = System.currentTimeMillis();
         if (LOG.isDebugEnabled())
             LOG.debug("Decompressed frame #{} in {} ms, ratio 1:{}", frameIndex + 1, end - start,
                     (float) imageDescriptor.getFrameLength() / encapsulatedPixelData.getStreamPosition());
         encapsulatedPixelData.seekNextFrame();
-        return originalBi;
+        return bi;
     }
 
-    private BufferedImage adjustColorModel(BufferedImage bi) {
+    private BufferedImage adjustColorModel( ImageDescriptor imageDescriptor, ColorModel cm, BufferedImage bi) {
         PhotometricInterpretation pmi = imageDescriptor.getPhotometricInterpretation();
-        if (pmi == PhotometricInterpretation.PALETTE_COLOR
-                && !(bi.getColorModel() instanceof PaletteColorModel)) {
-            ColorModel cm;
-            if (originalBi != null) {
-                cm = originalBi.getColorModel();
+        if (pmi == PhotometricInterpretation.PALETTE_COLOR && !(bi.getColorModel() instanceof PaletteColorModel)) {
+            ColorModel newColorModel;
+            if( cm != null) {
+                newColorModel = cm;
             } else {
                 int bitsStored = Math.min(imageDescriptor.getBitsStored(), destTransferSyntaxType.getMaxBitsStored());
                 int dataType = bi.getSampleModel().getDataType();
-                cm = pmi.createColorModel(bitsStored, dataType, dataset);
+                newColorModel = pmi.createColorModel(bitsStored, dataType, dataset);
             }
-            bi = new BufferedImage(cm, bi.getRaster(), false, null);
+            bi = new BufferedImage( newColorModel, bi.getRaster(), false, null);
         }
         return bi;
     }
@@ -656,8 +673,8 @@ public class Processor implements Closeable {
         return buffer;
     }
 
-    private void writeFrame() throws IOException {
-        WritableRaster raster = originalBi.getRaster();
+    private void writeFrame( BufferedImage bi) throws IOException {
+        WritableRaster raster = bi.getRaster();
         SampleModel sm = raster.getSampleModel();
         DataBuffer db = raster.getDataBuffer();
         switch (db.getDataType()) {
@@ -760,10 +777,7 @@ public class Processor implements Closeable {
         return c;
     }
 
-    private void initBufferedImage() {
-        if (originalBi != null)
-            return;
-
+    private BufferedImage initBufferedImage() {
         int rows = imageDescriptor.getRows();
         int cols = imageDescriptor.getColumns();
         int samples = imageDescriptor.getSamples();
@@ -778,7 +792,7 @@ public class Processor implements Closeable {
         ColorModel cm = pmi.createColorModel(bitsStored, dataType, dataset);
         SampleModel sm = pmi.createSampleModel(dataType, cols, rows, samples, banded);
         WritableRaster raster = Raster.createWritableRaster(sm, null);
-        originalBi = new BufferedImage(cm, raster, false, null);
+        return new BufferedImage(cm, raster, false, null);
     }
 
     private void verify(ImageOutputStream cache, int index)
