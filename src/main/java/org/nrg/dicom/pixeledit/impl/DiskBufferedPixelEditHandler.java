@@ -21,6 +21,11 @@ import java.awt.image.*;
 import java.io.*;
 import java.nio.file.Files;
 
+/**
+ * A PixelEditHandler that writes solid rectangular regions into images. It does a lot of streaming intermediate
+ * results to and from disk.
+ *
+ */
 public class DiskBufferedPixelEditHandler extends SimpleRectanglePixelEditHandler {
     private static final ElementDictionary dict = ElementDictionary.getStandardElementDictionary();
     private static final Logger logger = LoggerFactory.getLogger( DiskBufferedPixelEditHandler.class);
@@ -36,17 +41,7 @@ public class DiskBufferedPixelEditHandler extends SimpleRectanglePixelEditHandle
     @Override
     public void process(Rectangle2D rect, Color color, DicomObjectI dobj) throws MizerException {
         try {
-            File tmpFile = Files.createTempFile("pe.", ".dcm").toFile();
-            try (OutputStream os = new FileOutputStream(tmpFile)) {
-                dobj.write(os);
-            }
-
-            try( DicomInputStream dis = new DicomInputStream( new FileInputStream( tmpFile))) {
-                fmi = dis.readFileMetaInformation();
-                dataset = dis.readDataset( -1, -1);
-            }
-
-            tmpFile.delete();
+            load( dobj);
 
             transcode();
 
@@ -59,14 +54,78 @@ public class DiskBufferedPixelEditHandler extends SimpleRectanglePixelEditHandle
         }
     }
 
+    /**
+     * Convert from DicomObjectI objects to dcm4che3 objects.
+     *
+     * @param dobj
+     * @throws IOException
+     * @throws MizerException
+     */
+    public void load( DicomObjectI dobj) throws IOException, MizerException {
+        File tmpFile = Files.createTempFile("pe.", ".dcm").toFile();
+        try (OutputStream os = new FileOutputStream(tmpFile)) {
+            dobj.write(os);
+        }
+
+        try( DicomInputStream dis = new DicomInputStream( new FileInputStream( tmpFile))) {
+            fmi = dis.readFileMetaInformation();
+            dataset = dis.readDataset( -1, -1);
+        }
+        tmpFile.delete();
+    }
+
+    /**
+     * Update the DicomObjectI attributes that were modified by this processing.
+     *
+     * @param dobj The DicomObjectI to be modified.
+     * @throws Exception
+     */
     public void update( DicomObjectI dobj) throws Exception {
-        dobj.putString( Tag.TransferSyntaxUID, fmi.getString(Tag.TransferSyntaxUID));
 
         String oldTransferSyntax = dobj.getString( Tag.TransferSyntaxUID);
         String newTransferSyntax = fmi.getString( Tag.TransferSyntaxUID);
-        System.out.println("transferSyntax newValue: " + newTransferSyntax + " oldValue: " + oldTransferSyntax);
+        logger.debug("transferSyntax newValue: " + newTransferSyntax + " oldValue: " + oldTransferSyntax);
+        dobj.putString( Tag.TransferSyntaxUID, newTransferSyntax);
 
-        // Troll the new top-level attributes and update the old object with new values.
+        updateImageDescriptors( dataset, dobj);
+
+        // Update the pixel values
+        String vrString = dataset.getVR(Tag.PixelData).name();
+        dobj.putBytes( Tag.PixelData, vrString, dataset.getBytes(Tag.PixelData));
+    }
+
+    private final int[] imageDescriptorTags = {
+        Tag.Rows,
+        Tag.Columns,
+        Tag.SamplesPerPixel,
+        Tag.PhotometricInterpretation,
+        Tag.BitsAllocated,
+        Tag.BitsStored,
+        Tag.PixelRepresentation,
+        Tag.PlanarConfiguration,
+        Tag.BodyPartExamined,
+        Tag.NumberOfFrames
+    };
+
+    private void updateImageDescriptors( Attributes attributes, DicomObjectI dobj) throws Exception {
+        Attributes ds = new Attributes(dataset.bigEndian());
+        for( int tag: imageDescriptorTags) {
+            if( attributes.contains( tag)) {
+                ds.setValue(tag, attributes.getVR(tag), attributes.getValue(tag));
+            }
+        }
+        updateModified( ds, dobj);
+    }
+
+    /**
+     * Iterate through attributes, updating corresponding DicomObjectI attributes whose values differ.
+     * Does not recurse into sequences.
+     *
+     * @param attributes Dicom attributes with updated values.
+     * @param dobj DicomObjectI whose attributes need updating.
+     * @throws Exception
+     */
+    private void updateModified( Attributes attributes, DicomObjectI dobj) throws Exception {
         Attributes.Visitor visitor = new Attributes.Visitor() {
             @Override
             public boolean visit(Attributes attrs, int tag, VR vr, Object value) throws Exception {
@@ -75,7 +134,7 @@ public class DiskBufferedPixelEditHandler extends SimpleRectanglePixelEditHandle
                     String oldValue = dobj.getString( tag);
                     if (tag != Tag.PixelData) {
                         String tagString = Integer.toString(tag, 16);
-                        System.out.println("tag: " + tagString + "vr: " + vr + " newValue: " + newValue + " oldValue: " + oldValue);
+                        logger.debug("tag: " + tagString + "vr: " + vr + " newValue: " + newValue + " oldValue: " + oldValue);
                         if( ! newValue.equals( oldValue)) {
                             dobj.putString( tag, newValue);
                         }
@@ -84,7 +143,7 @@ public class DiskBufferedPixelEditHandler extends SimpleRectanglePixelEditHandle
                 return true;
             }
         };
-        dataset.accept( visitor, false);
+        attributes.accept( visitor, false);
     }
 
     public void transcode() throws IOException {
@@ -155,8 +214,8 @@ public class DiskBufferedPixelEditHandler extends SimpleRectanglePixelEditHandle
         try (ByteArrayOutputStream bos = new ByteArrayOutputStream( bufferSize); DicomOutputStream dos = new DicomOutputStream( bos, ts_uid)) {
             do {
                 BufferedImage bi = reader.read(iFrame - 1);
-                BufferedImage dst_bi = ImageProcessor.drawShape(bi, rect, color);
-//                BufferedImage dst_bi = bi;
+//                BufferedImage dst_bi = ImageProcessor.drawShape(bi, rect, color);
+                BufferedImage dst_bi = bi;
 
                 writeFrame( dst_bi, dos);
 

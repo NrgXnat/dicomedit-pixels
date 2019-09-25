@@ -17,7 +17,7 @@ class SimplePixelEditorTest {
         try {
             SimplePixelEditHandler handler = new SimplePixelEditHandler();
             ClassLoader loader = SimplePixelEditHandler.class.getClassLoader();
-            DicomObjectI dicomObject = DicomObjectFactory.newInstance( loader.getResourceAsStream("img2-evr-be.dcm"));
+            DicomObjectI dicomObject = DicomObjectFactory.newInstance( loader.getResourceAsStream("single-frame/US-evbe-rgb-8bits.dcm"));
             String shapeProperties = "l=100,t=100,r=200,b=200";
             String algorithmProperties = "v=100";
             handler.apply("rectangle", shapeProperties, "solid", algorithmProperties, dicomObject);
@@ -35,7 +35,7 @@ class SimplePixelEditorTest {
         try {
             SimplePixelEditHandler pixelEditor = new SimplePixelEditHandler();
             ClassLoader loader = SimplePixelEditHandler.class.getClassLoader();
-            DicomObjectI dicomObject = DicomObjectFactory.newInstance( loader.getResourceAsStream("US-evle-mono2-8bits.dcm"));
+            DicomObjectI dicomObject = DicomObjectFactory.newInstance( loader.getResourceAsStream("single-frame/US-evle-mono2-8bits.dcm"));
             String shapeProperties = "l=315,t=1,r=1177,b=66";
             String algorithmProperties = "v=34";
             pixelEditor.apply("rectangle", shapeProperties, "solid", algorithmProperties, dicomObject);
@@ -53,7 +53,7 @@ class SimplePixelEditorTest {
         try {
             SimplePixelEditHandler pixelEditor = new SimplePixelEditHandler();
             ClassLoader loader = SimplePixelEditHandler.class.getClassLoader();
-            DicomObjectI dicomObject = DicomObjectFactory.newInstance( loader.getResourceAsStream("CT-ivle-mono2-12bits.dcm"));
+            DicomObjectI dicomObject = DicomObjectFactory.newInstance( loader.getResourceAsStream("single-frame/CT-ivle-mono2-12bits.dcm"));
             String shapeProperties = "l=100,t=100,r=200,b=200";
             String algorithmProperties = "v=100";
             pixelEditor.apply( "rectangle", shapeProperties, "solid", algorithmProperties, dicomObject);

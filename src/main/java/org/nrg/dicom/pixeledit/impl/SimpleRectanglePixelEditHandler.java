@@ -63,7 +63,7 @@ public abstract class SimpleRectanglePixelEditHandler implements PixelEditHandle
 
         public RectangleShapeProperties(String s) throws Exception {
             Properties properties = parseProperties(s);
-            Map<String, Object> propertyMap = new HashMap<>();
+            propertyMap = new HashMap<>();
 
             for (String name : properties.stringPropertyNames()) {
                 switch (name) {
@@ -139,8 +139,8 @@ public abstract class SimpleRectanglePixelEditHandler implements PixelEditHandle
         }
 
         public Color getColor() {
-            if( propertyMap.containsKey( "value")) {
-                int v = (int) propertyMap.get("value");
+            if( propertyMap.containsKey( "v")) {
+                int v = (int) propertyMap.get("v");
                 return new Color(v,v,v);
             }
             else if( propertyMap.containsKey("r") && propertyMap.containsKey("g") && propertyMap.containsKey("b") ) {
