@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
 import java.io.*;
@@ -134,6 +135,8 @@ public class ImageValidator {
         ImageDescriptor id_src = new ImageDescriptor( src_ds);
         ImageDescriptor id_dst = new ImageDescriptor( dst_ds);
 
+        Rectangle2D rect = new Rectangle2D.Float(50, 50, 100, 50);
+
         if( id_src.getFrames() != id_dst.getFrames()) {
             logger.error("Number of frames differ: src = {}, dst = {}", id_src.getFrames(), id_dst.getFrames());
             isValid = false;
@@ -144,8 +147,17 @@ public class ImageValidator {
             for( int irow = 0; irow < id_src.getRows(); irow++) {
                 for( int icol = 0; icol < id_src.getColumns(); icol++) {
                     int i = offset + irow * id_src.getColumns() + icol;
-                    if( srcDataBuffer.getElem(i) != dstDataBuffer.getElem(i)) {
-                        logger.error( "Image values differ: frame={}, irow={}, icol={}, src={}, dst={}",iFrame,irow,icol,srcDataBuffer.getElem(i),dstDataBuffer.getElem(i));
+                    int srcElement = srcDataBuffer.getElem(i);
+                    int dstElement = dstDataBuffer.getElem(i);
+                    if( srcElement != dstElement) {
+                        if( ! rect.contains(icol,irow)) {
+                            logger.error("Image values differ but should not: frame={}, irow={}, icol={}, src={}, dst={}", iFrame, irow, icol, srcElement, dstElement);
+                        }
+                    }
+                    else {
+                        if( rect.contains( icol,irow)) {
+                            logger.error("Image values do not differ but should: frame={}, irow={}, icol={}, src={}, dst={}", iFrame, irow, icol, srcElement, dstElement);
+                        }
                     }
                 }
             }

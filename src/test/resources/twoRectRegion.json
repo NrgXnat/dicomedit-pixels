@@ -1,0 +1,43 @@
+{
+  "algorithm": "draw",
+  "regions": [
+     {  
+       "shape": {
+          "name": "rectangle",
+          "properties": {
+            "l": 50,
+            "t": 50,
+            "r": 200,
+            "b": 100
+          }
+        },
+        "fill": {
+          "name": "solid",
+          "properties": {
+            "r": 128,
+            "g": 128,
+            "b": 128
+          }
+        }
+      },
+     {
+       "shape": {
+          "name": "rectangle",
+          "properties": {
+            "l": 250,
+            "t": 250,
+            "r": 300,
+            "b": 300
+          }
+        },
+        "fill": {
+          "name": "solid",
+          "properties": {
+            "r": 240,
+            "g": 240,
+            "b": 240
+          }
+        }
+     }
+  ]
+}
