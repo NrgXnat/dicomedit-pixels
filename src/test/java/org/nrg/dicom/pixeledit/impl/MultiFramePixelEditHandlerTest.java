@@ -1,6 +1,7 @@
 package org.nrg.dicom.pixeledit.impl;
 
 import org.dcm4che3.io.DicomInputStream;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -8,6 +9,7 @@ import javax.imageio.ImageReader;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
+@Disabled
 class MultiFramePixelEditHandlerTest {
 
     @Test

@@ -1,8 +1,8 @@
 package org.nrg.dicom.pixeledit.impl;
 
-import jdk.nashorn.internal.ir.annotations.Ignore;
 import org.dcm4che3.data.UID;
 import org.dcm4che3.io.DicomOutputStream;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
@@ -18,6 +18,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Disabled
 class DiskBufferedPixelEditHandlerTest {
 
     /**
@@ -155,7 +156,6 @@ class DiskBufferedPixelEditHandlerTest {
     }
 
     @Test
-    @Ignore
     public void colorTo12bitGray() {
         DiskBufferedSimplePixelEditHandler handler = new DiskBufferedSimplePixelEditHandler();
 

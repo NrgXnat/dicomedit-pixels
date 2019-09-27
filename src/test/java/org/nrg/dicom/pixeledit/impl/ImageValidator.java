@@ -18,6 +18,7 @@ import javax.imageio.ImageReader;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
+import java.awt.image.Raster;
 import java.io.*;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
@@ -125,12 +126,12 @@ public class ImageValidator {
         DicomMetaData dst_metadata = (DicomMetaData) reader.getStreamMetadata();
         Attributes dst_ds = dst_metadata.getAttributes();
 
-        validatePixels( src_ds, src_bi.getData().getDataBuffer(), dst_ds, dst_bi.getData().getDataBuffer());
+        validatePixels( src_ds, src_bi.getData(), dst_ds, dst_bi.getData());
 
         return true;
     }
 
-    public boolean validatePixels(Attributes src_ds, DataBuffer srcDataBuffer, Attributes dst_ds, DataBuffer dstDataBuffer) throws IOException {
+    public boolean validatePixels1(Attributes src_ds, DataBuffer srcDataBuffer, Attributes dst_ds, DataBuffer dstDataBuffer) throws IOException {
         boolean isValid = true;
         ImageDescriptor id_src = new ImageDescriptor( src_ds);
         ImageDescriptor id_dst = new ImageDescriptor( dst_ds);
@@ -188,5 +189,54 @@ public class ImageValidator {
 
 
         return isValid;
+    }
+
+    public boolean validatePixels(Attributes src_ds, Raster srcRaster, Attributes dst_ds, Raster dstRaster) throws IOException {
+        boolean isValid = true;
+        ImageDescriptor id_src = new ImageDescriptor( src_ds);
+        ImageDescriptor id_dst = new ImageDescriptor( dst_ds);
+
+        Rectangle2D rect = new Rectangle2D.Float(50, 50, 100, 50);
+
+        if( id_src.getFrames() != id_dst.getFrames()) {
+            logger.error("Number of frames differ: src = {}, dst = {}", id_src.getFrames(), id_dst.getFrames());
+            isValid = false;
+        }
+
+        int bands = srcRaster.getNumBands();
+        int[] srcPixel = new int[bands];
+        int[] dstPixel = new int[bands];
+        for( int irow = 0; irow < id_src.getRows(); irow++) {
+            for( int icol = 0; icol < id_src.getColumns(); icol++) {
+                srcPixel = srcRaster.getPixel( icol, irow, srcPixel);
+                dstPixel = dstRaster.getPixel( icol, irow, dstPixel);
+                if( ! pixelsEqual( srcPixel, dstPixel)) {
+                    if( ! rect.contains(icol,irow)) {
+                        logger.error("Image values differ but should not: irow={}, icol={}, src={}, dst={}", irow, icol, srcPixel, dstPixel);
+                    }
+                }
+                else {
+                    if( rect.contains( icol,irow)) {
+                        logger.error("Image values do not differ but should: irow={}, icol={}, src={}, dst={}", irow, icol, srcPixel, dstPixel);
+                    }
+                }
+            }
+        }
+
+        return isValid;
+    }
+
+    private boolean pixelsEqual( int[] srcPixel, int[] dstPixel) {
+        if( srcPixel != null && dstPixel != null) {
+            if( srcPixel.length == dstPixel.length) {
+                for( int i = 0; i < srcPixel.length; i++) {
+                    if( srcPixel[i] != dstPixel[i]) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+        return false;
     }
 }

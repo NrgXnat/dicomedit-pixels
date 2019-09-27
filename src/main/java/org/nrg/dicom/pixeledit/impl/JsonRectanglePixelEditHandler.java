@@ -226,7 +226,8 @@ public class JsonRectanglePixelEditHandler extends JsonPixelEditHandler {
      * @throws IOException
      */
     public void editNotMonochrome(Rectangle2D rect, Color color) throws IOException {
-        System.load("/Users/drm/Library/Java/Extensions/libopencv_java.dylib");
+//        System.load("/Users/drm/Library/Java/Extensions/libopencv_java.dylib");
+        System.load("/opt/dcm4che/dcm4che-5.18.1/lib/macosx-x86_64/libopencv_java.jnilib");
         ClassLoader loader = JsonRectanglePixelEditHandler.class.getClassLoader();
 
         ImageDescriptor imageDescriptor = new ImageDescriptor(dataset);

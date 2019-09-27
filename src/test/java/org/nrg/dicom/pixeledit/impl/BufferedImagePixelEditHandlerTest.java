@@ -1,20 +1,15 @@
 package org.nrg.dicom.pixeledit.impl;
 
-import org.dcm4che3.data.Attributes;
-import org.dcm4che3.imageio.plugins.dcm.DicomMetaData;
 import org.dcm4che3.io.DicomInputStream;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.nrg.dicom.mizer.objects.DicomObjectFactory;
-import org.nrg.dicom.mizer.objects.DicomObjectI;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
-import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.FileOutputStream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.fail;
 
+@Disabled
 class BufferedImagePixelEditHandlerTest {
 
     @Test

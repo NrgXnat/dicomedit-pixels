@@ -1,6 +1,7 @@
 package org.nrg.dicom.pixeledit.impl;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 
@@ -78,4 +79,30 @@ class JsonRectanglePixelEditHandlerTest {
         }
     }
 
+    @Test
+    void insideoutside() {
+        int t = 5;
+        int l = 5;
+        int r = 15;
+        int b = 10;
+
+        int w = r-l;
+        int h = b-t;
+
+        Rectangle2D rect = new Rectangle.Float(t, l, w, h);
+
+        for (int irow = 0; irow < 20; irow++) {
+            for (int icol = 0; icol < 20; icol++) {
+                if( inside( icol, irow, t,l,r,b) && !rect.contains(icol, irow)) System.out.println("not inside: icol= " + icol + ", irow= " + irow);
+                if( outside( icol, irow, t,l,r,b) && rect.contains(icol, irow)) System.out.println("not outside: icol= " + icol + ", irow= " + irow);
+            }
+        }
+
+    }
+    private boolean inside( int icol, int irow, int t, int l, int r, int b) {
+        return icol >= l && icol < r && irow >= t & irow < b;
+    }
+    private boolean outside( int icol, int irow, int t, int l, int r, int b) {
+        return icol < l && icol >= r && irow < t & irow >= b;
+    }
 }
