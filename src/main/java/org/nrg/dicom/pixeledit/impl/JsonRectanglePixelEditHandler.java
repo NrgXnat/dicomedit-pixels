@@ -230,6 +230,10 @@ public class JsonRectanglePixelEditHandler extends JsonPixelEditHandler {
         System.load("/opt/dcm4che/dcm4che-5.18.1/lib/macosx-x86_64/libopencv_java.jnilib");
         ClassLoader loader = JsonRectanglePixelEditHandler.class.getClassLoader();
 
+        // ImageProcessor/OpenCV's notion of rectangle includes the right edge and bottom edge pixels. To keep the results
+        // consistent with Java's graphics, adjust the rect used by ImageProcessor.
+        Rectangle2D adjustedRect = new Rectangle.Double( rect.getMinX(), rect.getMinY(), rect.getWidth()-1, rect.getHeight()-1);
+
         ImageDescriptor imageDescriptor = new ImageDescriptor(dataset);
         String ts_uid = fmi.getString(Tag.TransferSyntaxUID);
         String ts = UID.nameOf(ts_uid);
@@ -251,7 +255,7 @@ public class JsonRectanglePixelEditHandler extends JsonPixelEditHandler {
         try (ByteArrayOutputStream bos = new ByteArrayOutputStream(bufferSize); DicomOutputStream dos = new DicomOutputStream(bos, ts_uid)) {
             do {
                 BufferedImage bi = reader.read(iFrame - 1);
-                BufferedImage dst_bi = ImageProcessor.drawShape(bi, rect, color);
+                BufferedImage dst_bi = ImageProcessor.drawShape(bi, adjustedRect, color);
 //                BufferedImage dst_bi = bi;
 
                 writeFrame(dst_bi, dos);

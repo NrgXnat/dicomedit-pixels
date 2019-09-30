@@ -5,9 +5,9 @@
        "shape": {
           "name": "rectangle",
           "properties": {
-            "l": 50,
-            "t": 50,
-            "r": 150,
+            "l": 10,
+            "t": 10,
+            "r": 70,
             "b": 100
           }
         },

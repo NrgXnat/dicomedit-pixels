@@ -145,8 +145,8 @@ class DiskBufferedPixelEditHandlerTest {
                 DicomObjectI dobj = DicomObjectFactory.newInstance( src);
                 Rectangle2D rect = new Rectangle2D.Float(50, 50, 100, 50);
 
-                ImageValidator iv = new ImageValidator( src, dst);
-                iv.validate( src, dst);
+                ImageValidator iv = new ImageValidator();
+                iv.validate( src, dst, rect);
 
             }
         } catch (Exception e) {
@@ -156,6 +156,7 @@ class DiskBufferedPixelEditHandlerTest {
     }
 
     @Test
+    @Disabled
     public void colorTo12bitGray() {
         DiskBufferedSimplePixelEditHandler handler = new DiskBufferedSimplePixelEditHandler();
 

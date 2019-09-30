@@ -218,8 +218,8 @@ public abstract class JsonPixelEditHandler implements PixelEditHandler {
         }
 
         public Rectangle2D getRectangle( int regionIndex) {
-            int w = getRight(regionIndex) - getLeft(regionIndex) + 1;
-            int h = getBottom(regionIndex) - getTop(regionIndex) + 1;
+            int w = getRight(regionIndex) - getLeft(regionIndex);
+            int h = getBottom(regionIndex) - getTop(regionIndex);
             return new Rectangle2D.Float( getLeft(regionIndex), getTop(regionIndex), w, h);
         }
     }
