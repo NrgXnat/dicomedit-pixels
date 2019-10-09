@@ -21,6 +21,7 @@ class JsonRectanglePixelEditHandlerTest {
     private static final Logger logger = LoggerFactory.getLogger( JsonRectanglePixelEditHandlerTest.class);
 
     @Test
+    @Disabled
     void process() {
         try {
             Map<String, String> testdata = new HashMap<>();
@@ -53,6 +54,7 @@ class JsonRectanglePixelEditHandlerTest {
     }
 
     @Test
+    @Disabled
     void comparePixels() {
         try {
             Map<String, String> testdata = new HashMap<>();
