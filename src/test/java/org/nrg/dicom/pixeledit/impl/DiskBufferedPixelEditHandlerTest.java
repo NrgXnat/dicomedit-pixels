@@ -18,14 +18,15 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Disabled
-class DiskBufferedPixelEditHandlerTest {
+//@Disabled
+public class DiskBufferedPixelEditHandlerTest {
 
     /**
      * This test writes modified images into /tmp/decompress. View the images there to manually check
      */
     @Test
-    void transcode() {
+    @Disabled
+     public void transcode() {
         try {
             Map<String, String> testdata = new HashMap<>();
 //            testdata.put("nw-11akaqb.dcm", "/tmp/decompressed/nw-11akaqb.dcm");
@@ -60,7 +61,8 @@ class DiskBufferedPixelEditHandlerTest {
      * This test writes modified images into /tmp/decompress. View the images there to manually check
      */
     @Test
-    void edit() {
+    @Disabled
+    public void edit() {
         try {
             Map<String, String> testdata = new HashMap<>();
 //            testdata.put("nw-11akaqb.dcm", "/tmp/decompressed/nw-11akaqb.dcm");
@@ -95,7 +97,8 @@ class DiskBufferedPixelEditHandlerTest {
     }
 
     @Test
-    void process() {
+    @Disabled
+    public void process() {
         try {
             Map<String, String> testdata = new HashMap<>();
             testdata.put("nw-11akaqb.dcm", "/tmp/decompressed/nw-11akaqb.dcm");
@@ -126,7 +129,8 @@ class DiskBufferedPixelEditHandlerTest {
     }
 
     @Test
-    void comparePixels() {
+    @Disabled
+    public void comparePixels() {
         try {
             Map<String, String> testdata = new HashMap<>();
 //            testdata.put("nw-11akaqb.dcm", "/tmp/decompressed/nw-11akaqb.dcm");

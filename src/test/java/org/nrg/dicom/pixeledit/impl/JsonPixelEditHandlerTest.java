@@ -9,10 +9,10 @@ import java.awt.geom.Rectangle2D;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class JsonPixelEditHandlerTest {
+public class JsonPixelEditHandlerTest {
 
     @Test
-    void handles() {
+    public void handles() {
 //        JsonPixelEditHandler peh = new JsonPixelEditHandler() {
 //            @Override
 //            public void process(Rectangle2D rect, Color color, DicomObjectI dicomObjectI) throws MizerException {

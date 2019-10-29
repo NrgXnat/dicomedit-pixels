@@ -9,10 +9,10 @@ import java.io.FileOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class SimplePixelEditorTest {
+public class SimplePixelEditorTest {
 
     @Test
-    void addShape() {
+    public void addShape() {
 
         try {
             SimplePixelEditHandler handler = new SimplePixelEditHandler();
@@ -31,7 +31,7 @@ class SimplePixelEditorTest {
     }
 
     @Test
-    void ctract() {
+    public void ctract() {
         try {
             SimplePixelEditHandler pixelEditor = new SimplePixelEditHandler();
             ClassLoader loader = SimplePixelEditHandler.class.getClassLoader();
@@ -49,7 +49,7 @@ class SimplePixelEditorTest {
     }
 
     @Test
-    void mono2_12bit() {
+    public void mono2_12bit() {
         try {
             SimplePixelEditHandler pixelEditor = new SimplePixelEditHandler();
             ClassLoader loader = SimplePixelEditHandler.class.getClassLoader();

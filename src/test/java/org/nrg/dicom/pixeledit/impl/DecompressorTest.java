@@ -1,5 +1,6 @@
 package org.nrg.dicom.pixeledit.impl;
 
+import jdk.nashorn.internal.ir.annotations.Ignore;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.data.UID;
@@ -16,15 +17,16 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Disabled
-class DecompressorTest {
+//@Disabled
+public class DecompressorTest {
 
     @Test
+    @Disabled
     public void transcodeFiles() {
         Decompressor decompressor = new Decompressor();
 
         Map<String, String> testdata = new HashMap<>();
-        testdata.put("nw-11akaqb.dcm", "/tmp/decompressed/nw-11akaqb.dcm");
+//        testdata.put("nw-11akaqb.dcm", "/tmp/decompressed/nw-11akaqb.dcm");
         testdata.put("single-frame/CT-ivle-mono2-12bits.dcm", "/tmp/decompressed/single-frame/CT-ivle-mono2-12bits.dcm");
         testdata.put("single-frame/US-evbe-rgb-8bits.dcm", "/tmp/decompressed/single-frame/US-evbe-rgb-8bits.dcm");
         testdata.put("single-frame/US-evle-mono2-8bits.dcm", "/tmp/decompressed/single-frame/US-evle-mono2-8bits.dcm");
@@ -51,8 +53,8 @@ class DecompressorTest {
         Decompressor decompressor = new Decompressor();
 
         Map<String, String> testdata = new HashMap<>();
-        testdata.put("nw-11akaqb.dcm", "/tmp/decompressed/nw-11akaqb.dcm");
-//        testdata.put("single-frame/CT-ivle-mono2-12bits.dcm", "/tmp/decompressed/single-frame/CT-ivle-mono2-12bits.dcm");
+//        testdata.put("nw-11akaqb.dcm", "/tmp/decompressed/nw-11akaqb.dcm");
+        testdata.put("single-frame/CT-ivle-mono2-12bits.dcm", "/tmp/decompressed/single-frame/CT-ivle-mono2-12bits.dcm");
 //        testdata.put("single-frame/US-evbe-rgb-8bits.dcm", "/tmp/decompressed/single-frame/US-evbe-rgb-8bits.dcm");
 //        testdata.put("single-frame/US-evle-mono2-8bits.dcm", "/tmp/decompressed/single-frame/US-evle-mono2-8bits.dcm");
 //        testdata.put("single-frame/US-evle-rgb-8bits.dcm", "/tmp/decompressed/single-frame/US-evle-rgb-8bits.dcm");
@@ -81,6 +83,7 @@ class DecompressorTest {
     }
 
     @Test
+    @Disabled
     public void editTest() {
         Decompressor decompressor = new Decompressor();
 
@@ -122,7 +125,7 @@ class DecompressorTest {
     public void rewriteTest() {
 
         Map<String, String> testdata = new HashMap<>();
-        testdata.put("nw-11akaqb.dcm", "/tmp/decompressed/nw-11akaqb.dcm");
+//        testdata.put("nw-11akaqb.dcm", "/tmp/decompressed/nw-11akaqb.dcm");
         testdata.put("single-frame/CT-ivle-mono2-12bits.dcm", "/tmp/decompressed/single-frame/CT-ivle-mono2-12bits.dcm");
         testdata.put("single-frame/US-evbe-rgb-8bits.dcm", "/tmp/decompressed/single-frame/US-evbe-rgb-8bits.dcm");
         testdata.put("single-frame/US-evle-mono2-8bits.dcm", "/tmp/decompressed/single-frame/US-evle-mono2-8bits.dcm");

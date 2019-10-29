@@ -9,11 +9,12 @@ import javax.imageio.ImageReader;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
-@Disabled
-class BufferedImagePixelEditHandlerTest {
+//@Disabled
+public class BufferedImagePixelEditHandlerTest {
 
     @Test
-    void process() {
+    @Disabled
+   public void process() {
 
         try {
             System.load("/Users/drm/Library/Java/Extensions/libopencv_java.dylib");

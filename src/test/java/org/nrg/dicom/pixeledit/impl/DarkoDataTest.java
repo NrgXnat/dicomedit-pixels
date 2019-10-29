@@ -1,0 +1,42 @@
+package org.nrg.dicom.pixeledit.impl;
+
+import org.junit.jupiter.api.Test;
+import org.nrg.dicom.mizer.objects.DicomObjectFactory;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
+
+import java.awt.*;
+import java.awt.geom.Rectangle2D;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.fail;
+
+public class DarkoDataTest {
+
+    @Test
+    public void process() {
+        try {
+            Map<String, String> testdata = new HashMap<>();
+            testdata.put("/Users/drm/projects/nrg/blankPixelData/from-darko/sample2-slim/1/1.2.840.113654.2.45.2.108105-1-1-2z65o7.dcm", "/tmp/pe.dcm");
+
+            ClassLoader loader = DiskBufferedSimplePixelEditHandler.class.getClassLoader();
+            for( String srcString: testdata.keySet()) {
+                File src = new File( srcString);
+                File dst = new File(testdata.get(srcString));
+                DicomObjectI dobj = DicomObjectFactory.newInstance( src);
+                Rectangle2D rect = new Rectangle2D.Float(50, 50, 100, 50);
+                DiskBufferedSimplePixelEditHandler dbpeh = new DiskBufferedSimplePixelEditHandler();
+                Color c = new Color(128, 128, 128);
+                dbpeh.process(rect, c, dobj);
+                if( ! dst.getParentFile().exists()) Files.createDirectories( dst.getParentFile().toPath());
+                dobj.write( new FileOutputStream( dst));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Unexpected exception: " + e);
+        }
+    }
+}

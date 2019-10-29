@@ -17,12 +17,12 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class JsonRectanglePixelEditHandlerTest {
+public class JsonRectanglePixelEditHandlerTest {
     private static final Logger logger = LoggerFactory.getLogger( JsonRectanglePixelEditHandlerTest.class);
 
     @Test
-    @Disabled
-    void process() {
+//    @Disabled
+    public void process() {
         try {
             Map<String, String> testdata = new HashMap<>();
 //            testdata.put("multi-frame/us-evle-rgb-8bit.dcm", "/tmp/decompressed/multi-frame/us-evle-rgb-8bit.dcm");
@@ -54,8 +54,8 @@ class JsonRectanglePixelEditHandlerTest {
     }
 
     @Test
-    @Disabled
-    void comparePixels() {
+//    @Disabled
+    public void comparePixels() {
         try {
             Map<String, String> testdata = new HashMap<>();
 //            testdata.put("multi-frame/us-evle-rgb-8bit.dcm", "/tmp/decompressed/multi-frame/us-evle-rgb-8bit.dcm");
@@ -86,7 +86,7 @@ class JsonRectanglePixelEditHandlerTest {
     }
 
     @Test
-    void insideoutside() {
+    public void insideoutside() {
         int t = 5;
         int l = 5;
         int r = 15;
