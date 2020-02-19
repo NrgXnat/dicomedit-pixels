@@ -26,15 +26,21 @@ public class PixelmedPixelEditHandler extends SimpleRectanglePixelEditHandler {
     private SourceImage _image;
     private AttributeList _attributes = new AttributeList();
 
+    private MyLogger _myLogger = null;
+
     @Override
     public void process(Rectangle2D rect, Color color, DicomObjectI dobj) throws MizerException {
         try {
+//            throw new MizerException("Die. Die. Die.");
+//                _myLogger = myLogger;
+//                _myLogger.log("Process");
+                load(dobj);
 
-            load( dobj);
+                edit(rect, color);
 
-            edit( rect, color);
-
-            update();
+                update();
+//                _myLogger.close();
+//            }
         }
         catch( Exception e) {
             throw new MizerException("Error editing rectangular pixel region.", e);
@@ -69,9 +75,11 @@ public class PixelmedPixelEditHandler extends SimpleRectanglePixelEditHandler {
         }
     }
 
-    public void edit( Rectangle2D rect, Color color) throws DicomException {
+    public void edit( Rectangle2D rect, Color color) throws DicomException, IOException {
         Vector<Shape> shapes = new Vector<>();
         shapes.add( rect);
+//        _myLogger.log("image: " + _image );
+//        _myLogger.log("attributes: " + _attributes);
         ImageEditUtilities.blackout( _image, _attributes, shapes);
     }
 
