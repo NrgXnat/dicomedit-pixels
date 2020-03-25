@@ -20,7 +20,9 @@ public class DarkoDataTest {
     public void process() {
         try {
             Map<String, String> testdata = new HashMap<>();
-            testdata.put("/Users/drm/projects/nrg/blankPixelData/from-darko/sample2-slim/1/1.2.840.113654.2.45.2.108105-1-1-2z65o7.dcm", "/tmp/pe.dcm");
+//            testdata.put("/Users/drm/projects/nrg/blankPixelData/from-darko/sample2-slim/1/1.2.840.113654.2.45.2.108105-1-1-2z65o7.dcm", "/tmp/pe.dcm");
+            testdata.put("/Users/drm/Downloads/sample2-slim/1/1.2.840.113654.2.45.2.108105-1-1-2z65o7.dcm", "/tmp/pe.dcm");
+//            testdata.put("/Users/drm/Downloads/sample2-slim/1/1.2.840.113654.2.45.2.108105-1-5-2ypk0a.dcm", "/tmp/pe.dcm");
 
             ClassLoader loader = PixelmedPixelEditHandler.class.getClassLoader();
             for( String srcString: testdata.keySet()) {

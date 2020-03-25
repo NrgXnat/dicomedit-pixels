@@ -1,0 +1,91 @@
+package org.nrg.dicom.pixeledit.impl;
+
+import com.pixelmed.dicom.*;
+import com.pixelmed.display.ImageEditUtilities;
+import com.pixelmed.display.SourceImage;
+import org.junit.jupiter.api.Test;
+
+import java.awt.Color;
+import java.awt.Shape;
+import java.awt.geom.Rectangle2D;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.Vector;
+
+import static org.junit.jupiter.api.Assertions.fail;
+
+public class PixelmedLibTest {
+
+    @Test
+    public void anon() {
+        String srcData = "/Users/drm/projects/nrg/dicomedit6/test-pixanon-us/nema_us/orig/view0002";
+        String dstData = "/Users/drm/projects/nrg/dicomedit6/test-pixanon-us/nema_us/anon/view0002";
+        process( srcData, dstData);
+    }
+
+    public static void main(String[] args) {
+        String srcFile = args[0];
+        String dstFile = args[1];
+
+        PixelmedLibTest libTest = new PixelmedLibTest();
+        libTest.process( srcFile, dstFile);
+    }
+
+    public void process( String srcData, String dstData ) {
+        try {
+            AttributeList attributeList = read( srcData);
+
+            if( attributeList.isImage()) {
+                SourceImage image = new SourceImage( attributeList);
+
+                Rectangle2D rect = new Rectangle2D.Float(50, 50, 100, 50);
+                Color color = new Color(128, 128, 128);
+
+                edit( image, attributeList, rect, color);
+
+                write( attributeList, dstData);
+            }
+            else {
+                System.out.println("Skipping non-image dicom: " + srcData);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Unexpected exception: " + e);
+        }
+    }
+
+    public void edit( SourceImage image, AttributeList attributes, Rectangle2D rect, Color color) throws DicomException, IOException {
+        Vector<Shape> shapes = new Vector<>();
+        shapes.add( rect);
+//        ImageEditUtilities.blackout( image, attributes, shapes);
+        ImageEditUtilities.blackout( image, attributes, shapes, false, false, true, 0);
+    }
+
+    public AttributeList read( String fileString) throws IOException, DicomException {
+        AttributeList attributeList = new AttributeList();
+        DicomInputStream dis = null;
+        try {
+            dis = new DicomInputStream( new FileInputStream( fileString));
+            attributeList.read( dis);
+
+            return attributeList;
+        }
+        finally {
+            try {dis.close();} catch( IOException ignore) {}
+        }
+    }
+
+    public void write( AttributeList attributes, String dst) throws IOException, DicomException {
+        File dstFile = new File( dst);
+        File parentDir = dstFile.getParentFile();
+        if( ! parentDir.exists()) {
+            parentDir.mkdirs();
+        }
+//        String tsuid = Attribute.getSingleStringValueOrEmptyString( attributes, TagFromName.TransferSyntaxUID);
+        TransferSyntaxFromName.getUID("ExplicitVRLittleEndian");
+        String tsuid = Attribute.getSingleStringValueOrEmptyString( attributes, TagFromName.TransferSyntaxUID);
+        attributes.write( dstFile, tsuid, true, true);
+    }
+
+}

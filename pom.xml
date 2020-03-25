@@ -4,12 +4,12 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.6-SNAPSHOT</version>
+        <version>1.7.5-dicomEdit1.0.8-SNAPSHOT</version>
     </parent>
 
     <groupId>org.nrg.dicom</groupId>
     <artifactId>pixelEditor</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.1-SNAPSHOT</version>
 
     <name>pixelEditor</name>
     <description>
@@ -79,6 +79,7 @@
             <groupId>org.nrg.dicom</groupId>
             <artifactId>dicom-edit6</artifactId>
             <version>1.0.8-SNAPSHOT</version>
+            <scope>compile</scope>
         </dependency>
 <!--        <dependency>-->
 <!--            <groupId>org.dcm4che</groupId>-->

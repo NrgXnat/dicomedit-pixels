@@ -15,32 +15,29 @@ import java.nio.file.Files;
 import java.util.Vector;
 
 /**
- * A Pixelmed-library-based PixelEditHandler that writes solid rectangular regions into images. It streams intermediate
- * results to and from disk.
+ * A Pixelmed-library-based PixelEditHandler that writes solid rectangular regions into images.
+ *
+ * Streams intermediate results to and from disk.
+ * Uses pixelmed's ImageEditUtilities.blackout() which always uses zero as the fill color.
+ * Logs warning if dicom object does not contain pixel data.
  *
  */
 public class PixelmedPixelEditHandler extends SimpleRectanglePixelEditHandler {
     private static final Logger logger = LoggerFactory.getLogger( PixelmedPixelEditHandler.class);
 
-    private DicomObjectI _dobj;
-    private SourceImage _image;
-    private AttributeList _attributes = new AttributeList();
-
-    private MyLogger _myLogger = null;
-
     @Override
     public void process(Rectangle2D rect, Color color, DicomObjectI dobj) throws MizerException {
         try {
-//            throw new MizerException("Die. Die. Die.");
-//                _myLogger = myLogger;
-//                _myLogger.log("Process");
-                load(dobj);
+            AttributeList attributeList = loadAttributes( dobj);
 
-                edit(rect, color);
-
-                update();
-//                _myLogger.close();
-//            }
+            if( attributeList.isImage()) {
+                SourceImage image = new SourceImage( attributeList);
+                edit( image, attributeList, rect, color);
+                update( attributeList, dobj);
+            }
+            else {
+                logger.warn("Skipping non-image dicom.");
+            }
         }
         catch( Exception e) {
             throw new MizerException("Error editing rectangular pixel region.", e);
@@ -50,12 +47,14 @@ public class PixelmedPixelEditHandler extends SimpleRectanglePixelEditHandler {
     /**
      * Convert from DicomObjectI object to Pixelmed object.
      *
+     * Has to stream to and from disk.
+     *
      * @param dobj
      * @throws IOException
      * @throws MizerException
      */
-    public void load( DicomObjectI dobj) throws IOException, MizerException {
-        _dobj = dobj;
+    public AttributeList loadAttributes( DicomObjectI dobj) throws IOException, MizerException {
+        AttributeList attributeList = new AttributeList();
         File tmpFile = Files.createTempFile("pe.", ".dcm").toFile();
         try (OutputStream os = new FileOutputStream(tmpFile)) {
             dobj.write(os);
@@ -64,8 +63,9 @@ public class PixelmedPixelEditHandler extends SimpleRectanglePixelEditHandler {
         DicomInputStream dis = null;
         try {
             dis = new DicomInputStream( new FileInputStream( tmpFile));
-            _attributes.read( dis);
-            _image = new SourceImage( _attributes);
+            attributeList.read( dis);
+
+            return attributeList;
         } catch( DicomException e) {
             throw new MizerException( e);
         }
@@ -75,40 +75,28 @@ public class PixelmedPixelEditHandler extends SimpleRectanglePixelEditHandler {
         }
     }
 
-    public void edit( Rectangle2D rect, Color color) throws DicomException, IOException {
+    public void edit( SourceImage image, AttributeList attributes, Rectangle2D rect, Color color) throws DicomException, IOException {
         Vector<Shape> shapes = new Vector<>();
         shapes.add( rect);
-//        _myLogger.log("image: " + _image );
-//        _myLogger.log("attributes: " + _attributes);
-        ImageEditUtilities.blackout( _image, _attributes, shapes);
+        ImageEditUtilities.blackout( image, attributes, shapes);
+//        ImageEditUtilities.blackout( image, attributes, shapes, false, false, true, 0);
     }
 
-    public void update() throws IOException, DicomException, MizerException {
+    public void update( AttributeList attributes, DicomObjectI dobj) throws IOException, DicomException, MizerException {
         File tmpFile = Files.createTempFile("pe.", ".dcm").toFile();
         try {
-            String tsuid = Attribute.getSingleStringValueOrEmptyString( _attributes, TagFromName.TransferSyntaxUID);
-            _attributes.write( tmpFile, tsuid, true, true);
-            _dobj.deleteAllTags();
-            _dobj.read( tmpFile);
+            String tsuid = Attribute.getSingleStringValueOrEmptyString( attributes, TagFromName.TransferSyntaxUID);
+            attributes.write( tmpFile, tsuid, true, true);
+            dobj.deleteAllTags();
+            dobj.read( tmpFile);
         }
         finally {
             tmpFile.delete();
         }
     }
 
-    public void update1() throws IOException, DicomException, MizerException {
-        DicomOutputStream dos = null;
-        File tmpFile = Files.createTempFile("pe.", ".dcm").toFile();
-        try {
-            dos = new DicomOutputStream(new FileOutputStream(tmpFile), null, TransferSyntax.ExplicitVRLittleEndian);
-            _attributes.write(dos, true);
-            _dobj.deleteAllTags();
-            _dobj.read( tmpFile);
-        }
-        finally {
-            try {dos.close();} catch( IOException ignore) {}
-            tmpFile.delete();
-        }
+    private int pickFillValue( SourceImage img, AttributeList attributes) {
+        return (int) img.getMinimum();
     }
 
 }
