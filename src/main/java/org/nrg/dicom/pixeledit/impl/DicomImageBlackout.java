@@ -1,0 +1,386 @@
+package org.nrg.dicom.pixeledit.impl;
+
+import com.pixelmed.dicom.Attribute;
+import com.pixelmed.dicom.AttributeList;
+import com.pixelmed.dicom.CodeStringAttribute;
+import com.pixelmed.dicom.CodedSequenceItem;
+import com.pixelmed.dicom.CompressedFrameDecoder;
+import com.pixelmed.dicom.DicomException;
+import com.pixelmed.dicom.DicomInputStream;
+import com.pixelmed.dicom.FileMetaInformation;
+import com.pixelmed.dicom.LongStringAttribute;
+import com.pixelmed.dicom.SOPClass;
+import com.pixelmed.dicom.SequenceAttribute;
+import com.pixelmed.dicom.TagFromName;
+import com.pixelmed.dicom.TransferSyntax;
+import com.pixelmed.display.ImageEditUtilities;
+import com.pixelmed.display.SourceImage;
+import com.pixelmed.slf4j.Logger;
+import com.pixelmed.slf4j.LoggerFactory;
+import com.pixelmed.utils.CapabilitiesAvailable;
+import com.pixelmed.utils.FileUtilities;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Vector;
+
+/**
+ * <p>This class allows the user to black out burned-in annotation, and save the result.</p>
+ *
+ * This code is the functional part, separated from the UI part, of the original and then made more suitable
+ * to be a utility in a library.
+ * @author dmaffitt
+ *
+ * Original code is com.pixelmed.display.DicomImageBlackout, by
+ * @author dclunie
+ */
+public class DicomImageBlackout {
+
+    protected String srcFileName;
+
+    protected AttributeList list;
+    protected SourceImage sImg;
+    protected boolean changesWereMade;
+    protected boolean usedjpegblockredaction;
+    protected boolean deferredDecompression;
+    protected File redactedJPEGFile;
+
+    /**
+     * Add overlays to pixel data before blanking?
+     *
+     * Default is false.
+     */
+    private boolean burnInOverlays = false;
+
+    /**
+     * Policy for handling BurnedInAnnotation attribute.
+     *
+     * Default is ADD_AS_NO_IF_CHANGED
+     */
+    private BurnedInAnnotationFlagAction burnedInFlagAction = BurnedInAnnotationFlagAction.ADD_AS_NO_IF_CHANGED;
+
+    /**
+     * Value for FileMetaAttribute AETitle.
+     *
+     * Default is "DicomImageBlackout"
+     */
+    private String aETitle = "DicomImageBlackout";
+
+    /**
+     * use the PixelPadding value as the blackout fill value?
+     *
+     * Default is false.
+     */
+    private boolean usePixelPaddingBlackoutValue = false;
+
+    /**
+     * Use zero as the blackout fill value?
+     *
+     * Default is true.
+     */
+    private boolean useZeroBlackoutValue = true;
+
+    /**
+     * Use this blackout fill value if usePixelPaddingBlackoutValue is false and useZeroBlackoutValuen is false.
+     *
+     * Default value is 0.
+     */
+    private int specifiedBlackoutValue = 0;
+
+    private static final Logger logger = LoggerFactory.getLogger(DicomImageBlackout.class);
+
+    protected void process( String srcDicom, String dstDicom, Vector shapes)  throws Exception {
+        srcFileName = srcDicom;
+    	load( srcDicom);
+    	edit( shapes);
+        save( dstDicom);
+	}
+
+    protected void load( String srcFileName) throws Exception {
+        if( srcFileName != null) {
+            this.srcFileName = srcFileName;
+            File currentFile = FileUtilities.getFileFromNameInsensitiveToCaseIfNecessary( srcFileName);
+            load( currentFile);
+        }
+        else {
+            String msg = "Source file name is null.";
+            logger.error( msg);
+            throw new Exception( msg);
+        }
+    }
+
+    /**
+     * <p>Load the named DICOM file.</p>
+     *
+     * @param    currentFile
+     */
+    protected void load( File currentFile) throws Exception {
+        changesWereMade = false;
+        try {
+            logger.info("loadDicomFileOrDirectory(): Open {}", currentFile);
+            srcFileName = currentFile.getAbsolutePath();        // set to what we actually used, used for later save
+            deferredDecompression = CompressedFrameDecoder.canDecompress(currentFile);
+            logger.info("loadDicomFileOrDirectory(): deferredDecompression {}", deferredDecompression);
+            DicomInputStream i = new DicomInputStream(currentFile);
+            list = new AttributeList();
+            list.setDecompressPixelData(!deferredDecompression);        // we don't want to decompress it during read if we can decompress it on the fly during display (000784)
+            list.read(i);
+            i.close();
+            String useSOPClassUID = Attribute.getSingleStringValueOrEmptyString(list, TagFromName.SOPClassUID);
+            changesWereMade = false;
+            if (SOPClass.isImageStorage(useSOPClassUID)) {
+                sImg = new SourceImage(list);
+
+            } else {
+                String msg = String.format("Unsupported SOP Class (non image storage): %s in file %s", useSOPClassUID, currentFile.getAbsolutePath());
+                logger.error(msg);
+                throw new DicomException( msg);
+            }
+        } catch (Exception e) {
+            String msg = String.format("Read failed: %s", currentFile.getAbsolutePath());
+            logger.error(msg, e);
+            throw new Exception( msg, e);
+        }
+    }
+
+    /**
+     * Blackout the shapes in the loaded image.
+     *
+     * @param shapes
+     * @throws Exception
+     */
+    protected void edit( Vector  shapes) throws Exception {
+        long startTime = System.currentTimeMillis();
+        if (sImg != null && list != null) {
+            if ((shapes != null && shapes.size() > 0)) {
+
+                String transferSyntaxUID = Attribute.getSingleStringValueOrEmptyString(list, TagFromName.TransferSyntaxUID);
+                try {
+                    if (transferSyntaxUID.equals(TransferSyntax.JPEGBaseline) && !burnInOverlays && CapabilitiesAvailable.haveJPEGBaselineSelectiveBlockRedaction()) {
+                        logger.info("blackout: Blackout JPEG blocks");
+                        usedjpegblockredaction = true;
+                        if (redactedJPEGFile != null) {
+                            redactedJPEGFile.delete();
+                        }
+                        redactedJPEGFile = File.createTempFile("DicomImageBlackout", ".dcm");
+                        ImageEditUtilities.blackoutJPEGBlocks(new File(srcFileName), redactedJPEGFile, shapes);
+                        changesWereMade = true;
+                        // Need to re-read the file because we need to decompress the redacted JPEG to use to display it again
+                        DicomInputStream i = new DicomInputStream(redactedJPEGFile);
+                        list = new AttributeList();
+                        // we don't want to decompress it during read if we can decompress it on the fly during display (000784)
+                        list.setDecompressPixelData(!CompressedFrameDecoder.canDecompress(redactedJPEGFile));
+                        list.read(i);
+                        i.close();
+                        // do NOT delete redactedJPEGFile, since will reuse it when "saving", and also file may need to hang around for display of cached pixel data
+                        logger.debug("blackout: Create new source image after blackout of JPEG blocks");
+                        sImg = new SourceImage(list);    // remake SourceImage, in case blackout() changed the AttributeList (e.g., removed overlays)
+                    } else {
+                        logger.debug("blackout: Blackout decompressed image");
+                        usedjpegblockredaction = false;
+                        // may not have been decompressed during AttributeList reading when CompressedFrameDecoder.canDecompress(currentFile) is true,
+                        // but ImageEditUtilities.blackout() can decompress on the fly because it calls SourceImage.getBufferedImage(frame);
+                        // we like that because it uses less (esp. contiguous) memory
+                        // but we need to make sure when writing it during Save that PhotometricInterpretation is corrected, etc. vide infra
+                        ImageEditUtilities.blackout(sImg, list, shapes, burnInOverlays, usePixelPaddingBlackoutValue, useZeroBlackoutValue, specifiedBlackoutValue);
+                        changesWereMade = true;
+                        // do NOT need to recreate SourceImage from list ... already done by blackout()
+                    }
+                } catch (Exception e) {
+                    String msg = "Blackout failed.";
+                    logger.error( msg, e);
+                    throw new Exception( msg, e);
+                }
+            } else {
+                logger.info( "blackout: no shapes or burning in of overlays to do.");
+            }
+        } else {
+            logger.info("blackout: no image or list to process.");
+        }
+        logger.info("blackout: total time = {}", (System.currentTimeMillis() - startTime));
+    }
+
+    /**
+     * Save the edited image to the specified file.
+     *
+     * @param dstFileName
+     * @throws Exception
+     */
+    protected void save( String dstFileName) throws Exception {
+        logger.debug("Save");
+        long startTime = System.currentTimeMillis();
+        boolean success = true;
+        try {
+            sImg.close();        // in case memory-mapped pixel data open; would inhibit Windows rename or copy/reopen otherwise
+            sImg = null;
+            System.gc();         // cannot guarantee that buffers will be released, causing problems on Windows, but try ... http://bugs.sun.com/bugdatabase/view_bug.do?bug_id=4715154 :(
+            System.runFinalization();
+            System.gc();
+        } catch (Throwable t) {
+            logger.error("Save: unable to close image - not saving modifications");
+            success = false;
+        }
+        File currentFile = new File(srcFileName);
+        File dstFile = new File( dstFileName);
+        if( ! dstFile.getParentFile().exists()) {
+            dstFile.getParentFile().mkdirs();
+        }
+        logger.debug("Save: currentFile = " + currentFile);
+        File newFile = new File(srcFileName + ".new");
+        logger.debug("Save: newFile = " + newFile);
+
+        if (success) {
+            String transferSyntaxUID = Attribute.getSingleStringValueOrEmptyString(list, TagFromName.TransferSyntaxUID);
+            try {
+                String outputTransferSyntaxUID = null;
+                if (usedjpegblockredaction && redactedJPEGFile != null) {
+                    // do not repeat the redaction, reuse redactedJPEGFile, without decompressing the pixels, so that we can update the technique stuff in the list
+                    DicomInputStream i = new DicomInputStream(redactedJPEGFile);
+                    list = new AttributeList();
+                    list.setDecompressPixelData(false);        // do not need to display it, so no need to decompress
+                    list.read(i);
+                    i.close();
+                    outputTransferSyntaxUID = TransferSyntax.JPEGBaseline;
+                } else {
+                    outputTransferSyntaxUID = TransferSyntax.ExplicitVRLittleEndian;
+                    list.correctDecompressedImagePixelModule(deferredDecompression);                    // make sure to correct even if decompression was deferred
+                    list.insertLossyImageCompressionHistoryIfDecompressed(deferredDecompression);
+                }
+                if (burnedInFlagAction != BurnedInAnnotationFlagAction.LEAVE_ALONE) {
+                    list.remove(TagFromName.BurnedInAnnotation);
+                    if (burnedInFlagAction == BurnedInAnnotationFlagAction.ADD_AS_NO_IF_SAVED
+                            || (burnedInFlagAction == BurnedInAnnotationFlagAction.ADD_AS_NO_IF_CHANGED && changesWereMade)) {
+                        Attribute a = new CodeStringAttribute(TagFromName.BurnedInAnnotation);
+                        a.addValue("NO");
+                        list.put(a);
+                    }
+                }
+                if (changesWereMade) {
+                    {
+                        Attribute aDeidentificationMethod = list.get(TagFromName.DeidentificationMethod);
+                        if (aDeidentificationMethod == null) {
+                            aDeidentificationMethod = new LongStringAttribute(TagFromName.DeidentificationMethod);
+                            list.put(aDeidentificationMethod);
+                        }
+                        if (burnInOverlays) {
+                            aDeidentificationMethod.addValue("Overlays burned in then blacked out");
+                        }
+                        aDeidentificationMethod.addValue("Burned in text blacked out");
+                    }
+                    {
+                        SequenceAttribute aDeidentificationMethodCodeSequence = (SequenceAttribute) (list.get(TagFromName.DeidentificationMethodCodeSequence));
+                        if (aDeidentificationMethodCodeSequence == null) {
+                            aDeidentificationMethodCodeSequence = new SequenceAttribute(TagFromName.DeidentificationMethodCodeSequence);
+                            list.put(aDeidentificationMethodCodeSequence);
+                        }
+                        aDeidentificationMethodCodeSequence.addItem(new CodedSequenceItem("113101", "DCM", "Clean Pixel Data Option").getAttributeList());
+                    }
+                }
+                list.removeGroupLengthAttributes();
+                list.removeMetaInformationHeaderAttributes();
+                list.remove(TagFromName.DataSetTrailingPadding);
+
+                FileMetaInformation.addFileMetaInformation(list, outputTransferSyntaxUID, aETitle);
+                list.write(newFile, outputTransferSyntaxUID, true/*useMeta*/, true/*useBufferedStream*/);
+
+                list = null;
+                try {
+//                    currentFile.delete();
+//                    FileUtilities.renameElseCopyTo(newFile, currentFile);
+                    FileUtilities.renameElseCopyTo(newFile, dstFile);
+                } catch (IOException e) {
+                    String msg = "save: unable to rename " + newFile + " to " + dstFile + " - not saving modifications";
+                    logger.error( msg);
+                    success = false;
+                    throw new Exception( msg, e);
+                }
+
+                if (redactedJPEGFile != null) {
+                    redactedJPEGFile.delete();
+                    redactedJPEGFile = null;
+                }
+                usedjpegblockredaction = false;
+
+                changesWereMade = false;
+                logger.debug("Save of " + dstFileName + " succeeded");
+            } catch (DicomException | IOException e) {
+                String msg = "Save failed.";
+                logger.error( msg, e);
+                throw new Exception( msg, e);
+            }
+        }
+        logger.info("Save: total time = {}", (System.currentTimeMillis() - startTime));
+    }
+
+    /**
+     * <p>Enum of values for the Burned in Annotation action
+     */
+    public enum BurnedInAnnotationFlagAction {
+        /**
+         * <p>Leave any existing Burned in Annotation attribute value alone.</p>
+         */
+        LEAVE_ALONE,
+        /**
+         * <p>Always remove the Burned in Annotation attribute when the file is saved, without replacing it.</p>
+         */
+        ALWAYS_REMOVE,
+        /**
+         * <p>Always remove the Burned in Annotation attribute when the file is saved, only replacing it and using a value of NO when regions have been blacked out.</p>
+         */
+        ADD_AS_NO_IF_CHANGED,
+        /**
+         * <p>Always remove the Burned in Annotation attribute when the file is saved, always replacing it with a value of NO,
+         * regardless of whether when regions have been blacked out, such as when visual inspection confirms that there is no
+         * burned in annotation.</p>
+         */
+        ADD_AS_NO_IF_SAVED
+    }
+
+    public boolean isBurnInOverlays() {
+        return burnInOverlays;
+    }
+
+    public void setBurnInOverlays(boolean burnInOverlays) {
+        this.burnInOverlays = burnInOverlays;
+    }
+
+    public BurnedInAnnotationFlagAction getBurnedInFlagAction() {
+        return burnedInFlagAction;
+    }
+
+    public void setBurnedInFlagAction(BurnedInAnnotationFlagAction burnedInFlagAction) {
+        this.burnedInFlagAction = burnedInFlagAction;
+    }
+
+    public String getAETitle() {
+        return aETitle;
+    }
+
+    public void setAETitle(String aETitle) {
+        this.aETitle = aETitle;
+    }
+
+    public boolean isUsePixelPaddingBlackoutValue() {
+        return usePixelPaddingBlackoutValue;
+    }
+
+    public void setUsePixelPaddingBlackoutValue(boolean usePixelPaddingBlackoutValue) {
+        this.usePixelPaddingBlackoutValue = usePixelPaddingBlackoutValue;
+    }
+
+    public boolean isUseZeroBlackoutValue() {
+        return useZeroBlackoutValue;
+    }
+
+    public void setUseZeroBlackoutValue(boolean useZeroBlackoutValue) {
+        this.useZeroBlackoutValue = useZeroBlackoutValue;
+    }
+
+    public int getSpecifiedBlackoutValue() {
+        return specifiedBlackoutValue;
+    }
+
+    public void setSpecifiedBlackoutValue(int specifiedBlackoutValue) {
+        this.specifiedBlackoutValue = specifiedBlackoutValue;
+    }
+}

@@ -112,6 +112,11 @@
             <version>20190626</version>
         </dependency>
         <dependency>
+            <groupId>com.dclunie</groupId>
+            <artifactId>pixelmed-codec</artifactId>
+            <version>20170512</version>
+        </dependency>
+        <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
             <version>1.7.26</version>
