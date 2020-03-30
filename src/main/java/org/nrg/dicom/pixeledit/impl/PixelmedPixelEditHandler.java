@@ -1,7 +1,8 @@
 package org.nrg.dicom.pixeledit.impl;
 
-import com.pixelmed.dicom.*;
-import com.pixelmed.display.ImageEditUtilities;
+import com.pixelmed.dicom.AttributeList;
+import com.pixelmed.dicom.DicomException;
+import com.pixelmed.dicom.DicomInputStream;
 import com.pixelmed.display.SourceImage;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
@@ -25,15 +26,20 @@ import java.util.Vector;
 public class PixelmedPixelEditHandler extends SimpleRectanglePixelEditHandler {
     private static final Logger logger = LoggerFactory.getLogger( PixelmedPixelEditHandler.class);
 
+    private DicomImageBlackout dicomImageBlackout = new DicomImageBlackout();
+
     @Override
     public void process(Rectangle2D rect, Color color, DicomObjectI dobj) throws MizerException {
         try {
             AttributeList attributeList = loadAttributes( dobj);
 
             if( attributeList.isImage()) {
-                SourceImage image = new SourceImage( attributeList);
-                edit( image, attributeList, rect, color);
-                update( attributeList, dobj);
+                Vector shapes = new Vector();
+                shapes.add( rect);
+
+                File tmpFile = File.createTempFile( "pixanon", ".dcm");
+                dicomImageBlackout.process( attributeList, tmpFile, shapes);
+                update( tmpFile, dobj);
             }
             else {
                 logger.warn("Skipping non-image dicom.");
@@ -75,18 +81,8 @@ public class PixelmedPixelEditHandler extends SimpleRectanglePixelEditHandler {
         }
     }
 
-    public void edit( SourceImage image, AttributeList attributes, Rectangle2D rect, Color color) throws DicomException, IOException {
-        Vector<Shape> shapes = new Vector<>();
-        shapes.add( rect);
-        ImageEditUtilities.blackout( image, attributes, shapes);
-//        ImageEditUtilities.blackout( image, attributes, shapes, false, false, true, 0);
-    }
-
-    public void update( AttributeList attributes, DicomObjectI dobj) throws IOException, DicomException, MizerException {
-        File tmpFile = Files.createTempFile("pe.", ".dcm").toFile();
+    public void update( File tmpFile, DicomObjectI dobj) throws IOException, DicomException, MizerException {
         try {
-            String tsuid = Attribute.getSingleStringValueOrEmptyString( attributes, TagFromName.TransferSyntaxUID);
-            attributes.write( tmpFile, tsuid, true, true);
             dobj.deleteAllTags();
             dobj.read( tmpFile);
         }

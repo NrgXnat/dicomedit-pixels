@@ -109,7 +109,8 @@
         <dependency>
             <groupId>com.dclunie</groupId>
             <artifactId>pixelmed</artifactId>
-            <version>20190626</version>
+<!--            <version>20190626</version>-->
+            <version>nrg-20200327</version>
         </dependency>
         <dependency>
             <groupId>com.dclunie</groupId>

@@ -89,12 +89,17 @@ public class DicomImageBlackout {
 
     private static final Logger logger = LoggerFactory.getLogger(DicomImageBlackout.class);
 
-    protected void process( String srcDicom, String dstDicom, Vector shapes)  throws Exception {
-        srcFileName = srcDicom;
-    	load( srcDicom);
-    	edit( shapes);
+    protected void process( AttributeList list, File dstDicom, Vector shapes)  throws Exception {
+        load( list);
+        edit( shapes);
         save( dstDicom);
-	}
+    }
+
+    protected void process( File srcDicom, File dstDicom, Vector shapes)  throws Exception {
+        load( srcDicom);
+        edit( shapes);
+        save( dstDicom);
+    }
 
     protected void load( String srcFileName) throws Exception {
         if( srcFileName != null) {
@@ -119,26 +124,63 @@ public class DicomImageBlackout {
         try {
             logger.info("loadDicomFileOrDirectory(): Open {}", currentFile);
             srcFileName = currentFile.getAbsolutePath();        // set to what we actually used, used for later save
-            deferredDecompression = CompressedFrameDecoder.canDecompress(currentFile);
+            deferredDecompression = CompressedFrameDecoder.canDecompress( currentFile);
             logger.info("loadDicomFileOrDirectory(): deferredDecompression {}", deferredDecompression);
             DicomInputStream i = new DicomInputStream(currentFile);
             list = new AttributeList();
             list.setDecompressPixelData(!deferredDecompression);        // we don't want to decompress it during read if we can decompress it on the fly during display (000784)
             list.read(i);
             i.close();
-            String useSOPClassUID = Attribute.getSingleStringValueOrEmptyString(list, TagFromName.SOPClassUID);
-            changesWereMade = false;
-            if (SOPClass.isImageStorage(useSOPClassUID)) {
-                sImg = new SourceImage(list);
 
-            } else {
-                String msg = String.format("Unsupported SOP Class (non image storage): %s in file %s", useSOPClassUID, currentFile.getAbsolutePath());
-                logger.error(msg);
-                throw new DicomException( msg);
-            }
+            load( list);
         } catch (Exception e) {
             String msg = String.format("Read failed: %s", currentFile.getAbsolutePath());
             logger.error(msg, e);
+            throw new Exception( msg, e);
+        }
+    }
+
+    /**
+     * Load the pixel data from the AttributeList.
+     *
+     * Throws an Exception if:
+     *  1. The transfer syntax is not supported. Hard coded supported values are:
+     *      ExplicitVRLittleEndian (1.2.840.10008.1.2.1)
+     *      ImplicitVRLittleEndian (1.2.840.10008.1.2)
+     *      ExplicitVRBigEndian (1.2.840.10008.1.2.2)
+     *  2. The SOP Class UID is not an image type.
+     *
+     * @param list
+     * @throws Exception
+     */
+    protected void load( AttributeList list) throws Exception {
+        changesWereMade = false;
+        try {
+            deferredDecompression = CompressedFrameDecoder.canDecompress( list);
+            logger.info("loadDicomFileOrDirectory(): deferredDecompression {}", deferredDecompression);
+            list.setDecompressPixelData(!deferredDecompression);        // we don't want to decompress it during read if we can decompress it on the fly during display (000784)
+            String useSOPClassUID = Attribute.getSingleStringValueOrEmptyString( list, TagFromName.SOPClassUID);
+            String transferSynataxUID = Attribute.getSingleStringValueOrEmptyString( list, TagFromName.TransferSyntaxUID);
+            switch (transferSynataxUID) {
+                case "1.2.840.10008.1.2.1":     // ExplicitVRLittleEndian
+                case "1.2.840.10008.1.2":       // ImplicitVRLittleEndian
+                case "1.2.840.10008.1.2.2":     // ExplicitVRBigEndian
+                    if (SOPClass.isImageStorage(useSOPClassUID)) {
+                        sImg = new SourceImage(list);
+                    } else {
+                        String msg = String.format("Unsupported SOP Class (non image storage): %s", useSOPClassUID);
+                        logger.error(msg);
+                        throw new DicomException( msg);
+                    }
+                    break;
+                default:
+                    String msg = String.format("Unsupported Transfer Syntax: %s", transferSynataxUID);
+                    logger.error(msg);
+                    throw new Exception( msg);
+            }
+        } catch (Exception e) {
+            String msg = "Load failed.";
+            logger.error( msg, e);
             throw new Exception( msg, e);
         }
     }
@@ -203,10 +245,10 @@ public class DicomImageBlackout {
     /**
      * Save the edited image to the specified file.
      *
-     * @param dstFileName
+     * @param dstFile
      * @throws Exception
      */
-    protected void save( String dstFileName) throws Exception {
+    protected void save( File dstFile) throws Exception {
         logger.debug("Save");
         long startTime = System.currentTimeMillis();
         boolean success = true;
@@ -221,7 +263,6 @@ public class DicomImageBlackout {
             success = false;
         }
         File currentFile = new File(srcFileName);
-        File dstFile = new File( dstFileName);
         if( ! dstFile.getParentFile().exists()) {
             dstFile.getParentFile().mkdirs();
         }
@@ -302,7 +343,7 @@ public class DicomImageBlackout {
                 usedjpegblockredaction = false;
 
                 changesWereMade = false;
-                logger.debug("Save of " + dstFileName + " succeeded");
+                logger.debug("Save of " + dstFile.getAbsolutePath() + " succeeded");
             } catch (DicomException | IOException e) {
                 String msg = "Save failed.";
                 logger.error( msg, e);
