@@ -1,6 +1,7 @@
 package org.nrg.dicom.pixeledit.impl;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Assertions;
 
 import java.awt.*;
@@ -18,6 +19,7 @@ class DicomImageBlackoutTest {
      * Images in /tmp/compressed and /tmp/decompressed need to be viewed to judge if regions were altered.
      */
     @Test
+    @Disabled
     public void process() {
         try {
             List<DicomImageBlackoutTest.Data> dataList = new ArrayList<>();
@@ -130,6 +132,7 @@ class DicomImageBlackoutTest {
      * This data has PHI. Don't put it in the repo.
      */
     @Test
+    @Disabled
     public void processCTRACT() {
         try {
             List<DicomImageBlackoutTest.Data> dataList = new ArrayList<>();

@@ -95,4 +95,10 @@ public class PixelmedPixelEditHandler extends SimpleRectanglePixelEditHandler {
         return (int) img.getMinimum();
     }
 
+    @Override
+    public String toString() {
+        return "PixelmedPixelEditHandler{" +
+                "dicomImageBlackout=" + dicomImageBlackout +
+                '}';
+    }
 }

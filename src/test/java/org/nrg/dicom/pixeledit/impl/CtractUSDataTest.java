@@ -1,6 +1,7 @@
 package org.nrg.dicom.pixeledit.impl;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class CtractUSDataTest {
 
     @Test
+    @Disabled
     public void process() {
         try {
             Map<String, String> testdata = new HashMap<>();

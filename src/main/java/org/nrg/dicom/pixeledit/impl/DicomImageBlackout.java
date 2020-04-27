@@ -19,9 +19,11 @@ import com.pixelmed.slf4j.Logger;
 import com.pixelmed.slf4j.LoggerFactory;
 import com.pixelmed.utils.CapabilitiesAvailable;
 import com.pixelmed.utils.FileUtilities;
+import org.nrg.dicom.pixeledit.debug.FileLogger;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Vector;
 
 /**
@@ -127,7 +129,7 @@ public class DicomImageBlackout {
             deferredDecompression = CompressedFrameDecoder.canDecompress( currentFile);
             logger.info("loadDicomFileOrDirectory(): deferredDecompression {}", deferredDecompression);
             DicomInputStream i = new DicomInputStream(currentFile);
-            list = new AttributeList();
+            AttributeList list = new AttributeList();
             list.setDecompressPixelData(!deferredDecompression);        // we don't want to decompress it during read if we can decompress it on the fly during display (000784)
             list.read(i);
             i.close();
@@ -154,6 +156,7 @@ public class DicomImageBlackout {
      * @throws Exception
      */
     protected void load( AttributeList list) throws Exception {
+        this.list = list;
         changesWereMade = false;
         try {
             deferredDecompression = CompressedFrameDecoder.canDecompress( list);
@@ -178,6 +181,7 @@ public class DicomImageBlackout {
                     logger.error(msg);
                     throw new Exception( msg);
             }
+            FileLogger.log("DicomImageBlackout finished loading.");
         } catch (Exception e) {
             String msg = "Load failed.";
             logger.error( msg, e);
@@ -228,6 +232,8 @@ public class DicomImageBlackout {
                         changesWereMade = true;
                         // do NOT need to recreate SourceImage from list ... already done by blackout()
                     }
+                    FileLogger.log("DicomImageBlackout finished edit.");
+
                 } catch (Exception e) {
                     String msg = "Blackout failed.";
                     logger.error( msg, e);
@@ -250,6 +256,8 @@ public class DicomImageBlackout {
      */
     protected void save( File dstFile) throws Exception {
         logger.debug("Save");
+        FileLogger.log("DicomImageBlackout start save.");
+
         long startTime = System.currentTimeMillis();
         boolean success = true;
         try {
@@ -262,13 +270,12 @@ public class DicomImageBlackout {
             logger.error("Save: unable to close image - not saving modifications");
             success = false;
         }
-        File currentFile = new File(srcFileName);
         if( ! dstFile.getParentFile().exists()) {
             dstFile.getParentFile().mkdirs();
         }
-        logger.debug("Save: currentFile = " + currentFile);
-        File newFile = new File(srcFileName + ".new");
-        logger.debug("Save: newFile = " + newFile);
+//        File newFile = new File(srcFileName + ".new");
+        File tmpFile = Files.createTempFile("pixanon", ".dcm").toFile();
+        logger.debug("Save: tmpFile = " + tmpFile);
 
         if (success) {
             String transferSyntaxUID = Attribute.getSingleStringValueOrEmptyString(list, TagFromName.TransferSyntaxUID);
@@ -322,15 +329,16 @@ public class DicomImageBlackout {
                 list.remove(TagFromName.DataSetTrailingPadding);
 
                 FileMetaInformation.addFileMetaInformation(list, outputTransferSyntaxUID, aETitle);
-                list.write(newFile, outputTransferSyntaxUID, true/*useMeta*/, true/*useBufferedStream*/);
+                list.write(tmpFile, outputTransferSyntaxUID, true/*useMeta*/, true/*useBufferedStream*/);
 
                 list = null;
                 try {
 //                    currentFile.delete();
 //                    FileUtilities.renameElseCopyTo(newFile, currentFile);
-                    FileUtilities.renameElseCopyTo(newFile, dstFile);
+                    FileLogger.log(String.format("Copy %s to %s", tmpFile.toString(), dstFile.toString()));
+                    FileUtilities.renameElseCopyTo(tmpFile, dstFile);
                 } catch (IOException e) {
-                    String msg = "save: unable to rename " + newFile + " to " + dstFile + " - not saving modifications";
+                    String msg = "save: unable to rename " + tmpFile + " to " + dstFile + " - not saving modifications";
                     logger.error( msg);
                     success = false;
                     throw new Exception( msg, e);
@@ -351,6 +359,8 @@ public class DicomImageBlackout {
             }
         }
         logger.info("Save: total time = {}", (System.currentTimeMillis() - startTime));
+        FileLogger.log("DicomImageBlackout finished save.");
+
     }
 
     /**
@@ -423,5 +433,17 @@ public class DicomImageBlackout {
 
     public void setSpecifiedBlackoutValue(int specifiedBlackoutValue) {
         this.specifiedBlackoutValue = specifiedBlackoutValue;
+    }
+
+    @Override
+    public String toString() {
+        return "DicomImageBlackout{" +
+                "burnInOverlays=" + burnInOverlays +
+                ", burnedInFlagAction=" + burnedInFlagAction +
+                ", aETitle='" + aETitle + '\'' +
+                ", usePixelPaddingBlackoutValue=" + usePixelPaddingBlackoutValue +
+                ", useZeroBlackoutValue=" + useZeroBlackoutValue +
+                ", specifiedBlackoutValue=" + specifiedBlackoutValue +
+                '}';
     }
 }

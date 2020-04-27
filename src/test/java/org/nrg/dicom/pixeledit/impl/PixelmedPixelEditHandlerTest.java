@@ -58,6 +58,30 @@ class PixelmedPixelEditHandlerTest {
         }
     }
 
+    @Test
+    void processDarkoData() {
+        try {
+            List<Data> dataList = new ArrayList<>();
+            dataList.add( new Data("darkoData/1.2.840.113654.2.45.2.108105-1-1-2z65o7.dcm", "/tmp/darko/pe.dcm", new Rectangle2D.Float(50, 50, 100, 100)));
+
+            ClassLoader loader = PixelmedPixelEditHandler.class.getClassLoader();
+            for( Data data: dataList) {
+                File src = new File(loader.getResource( data.inputFileName).toURI());
+                File dst = new File( data.outputFileName);
+                DicomObjectI dobj = DicomObjectFactory.newInstance( src);
+                Rectangle2D rect = (Rectangle2D) data.shape;
+                PixelmedPixelEditHandler dbpeh = new PixelmedPixelEditHandler();
+                Color c = new Color(128, 128, 128);
+                dbpeh.process(rect, c, dobj);
+                if( ! dst.getParentFile().exists()) Files.createDirectories( dst.getParentFile().toPath());
+                dobj.write( new FileOutputStream( dst));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Unexpected exception: " + e);
+        }
+    }
+
     public class Data {
         String inputFileName;
         String outputFileName;
