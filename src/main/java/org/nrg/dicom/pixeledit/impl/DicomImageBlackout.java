@@ -1,25 +1,11 @@
 package org.nrg.dicom.pixeledit.impl;
 
-import com.pixelmed.dicom.Attribute;
-import com.pixelmed.dicom.AttributeList;
-import com.pixelmed.dicom.CodeStringAttribute;
-import com.pixelmed.dicom.CodedSequenceItem;
-import com.pixelmed.dicom.CompressedFrameDecoder;
-import com.pixelmed.dicom.DicomException;
-import com.pixelmed.dicom.DicomInputStream;
-import com.pixelmed.dicom.FileMetaInformation;
-import com.pixelmed.dicom.LongStringAttribute;
-import com.pixelmed.dicom.SOPClass;
-import com.pixelmed.dicom.SequenceAttribute;
-import com.pixelmed.dicom.TagFromName;
-import com.pixelmed.dicom.TransferSyntax;
+import com.pixelmed.dicom.*;
 import com.pixelmed.display.ImageEditUtilities;
 import com.pixelmed.display.SourceImage;
 import com.pixelmed.slf4j.Logger;
 import com.pixelmed.slf4j.LoggerFactory;
-import com.pixelmed.utils.CapabilitiesAvailable;
 import com.pixelmed.utils.FileUtilities;
-import org.nrg.dicom.pixeledit.debug.FileLogger;
 
 import java.io.File;
 import java.io.IOException;
@@ -43,9 +29,9 @@ public class DicomImageBlackout {
     protected AttributeList list;
     protected SourceImage sImg;
     protected boolean changesWereMade;
-    protected boolean usedjpegblockredaction;
     protected boolean deferredDecompression;
-    protected File redactedJPEGFile;
+
+    protected boolean compressOutput = false;
 
     /**
      * Add overlays to pixel data before blanking?
@@ -130,7 +116,7 @@ public class DicomImageBlackout {
             logger.info("loadDicomFileOrDirectory(): deferredDecompression {}", deferredDecompression);
             DicomInputStream i = new DicomInputStream(currentFile);
             AttributeList list = new AttributeList();
-            list.setDecompressPixelData(!deferredDecompression);        // we don't want to decompress it during read if we can decompress it on the fly during display (000784)
+            list.setDecompressPixelData(!deferredDecompression);
             list.read(i);
             i.close();
 
@@ -146,11 +132,7 @@ public class DicomImageBlackout {
      * Load the pixel data from the AttributeList.
      *
      * Throws an Exception if:
-     *  1. The transfer syntax is not supported. Hard coded supported values are:
-     *      ExplicitVRLittleEndian (1.2.840.10008.1.2.1)
-     *      ImplicitVRLittleEndian (1.2.840.10008.1.2)
-     *      ExplicitVRBigEndian (1.2.840.10008.1.2.2)
-     *  2. The SOP Class UID is not an image type.
+     *  1. The SOP Class UID is not an image type.
      *
      * @param list
      * @throws Exception
@@ -164,24 +146,13 @@ public class DicomImageBlackout {
             list.setDecompressPixelData(!deferredDecompression);        // we don't want to decompress it during read if we can decompress it on the fly during display (000784)
             String useSOPClassUID = Attribute.getSingleStringValueOrEmptyString( list, TagFromName.SOPClassUID);
             String transferSynataxUID = Attribute.getSingleStringValueOrEmptyString( list, TagFromName.TransferSyntaxUID);
-            switch (transferSynataxUID) {
-                case "1.2.840.10008.1.2.1":     // ExplicitVRLittleEndian
-                case "1.2.840.10008.1.2":       // ImplicitVRLittleEndian
-                case "1.2.840.10008.1.2.2":     // ExplicitVRBigEndian
-                    if (SOPClass.isImageStorage(useSOPClassUID)) {
-                        sImg = new SourceImage(list);
-                    } else {
-                        String msg = String.format("Unsupported SOP Class (non image storage): %s", useSOPClassUID);
-                        logger.error(msg);
-                        throw new DicomException( msg);
-                    }
-                    break;
-                default:
-                    String msg = String.format("Unsupported Transfer Syntax: %s", transferSynataxUID);
-                    logger.error(msg);
-                    throw new Exception( msg);
+            if (SOPClass.isImageStorage(useSOPClassUID)) {
+                sImg = new SourceImage(list);
+            } else {
+                String msg = String.format("Unsupported SOP Class (non image storage): %s", useSOPClassUID);
+                logger.error(msg);
+                throw new DicomException( msg);
             }
-            FileLogger.log("DicomImageBlackout finished loading.");
         } catch (Exception e) {
             String msg = "Load failed.";
             logger.error( msg, e);
@@ -202,38 +173,14 @@ public class DicomImageBlackout {
 
                 String transferSyntaxUID = Attribute.getSingleStringValueOrEmptyString(list, TagFromName.TransferSyntaxUID);
                 try {
-                    if (transferSyntaxUID.equals(TransferSyntax.JPEGBaseline) && !burnInOverlays && CapabilitiesAvailable.haveJPEGBaselineSelectiveBlockRedaction()) {
-                        logger.info("blackout: Blackout JPEG blocks");
-                        usedjpegblockredaction = true;
-                        if (redactedJPEGFile != null) {
-                            redactedJPEGFile.delete();
-                        }
-                        redactedJPEGFile = File.createTempFile("DicomImageBlackout", ".dcm");
-                        ImageEditUtilities.blackoutJPEGBlocks(new File(srcFileName), redactedJPEGFile, shapes);
-                        changesWereMade = true;
-                        // Need to re-read the file because we need to decompress the redacted JPEG to use to display it again
-                        DicomInputStream i = new DicomInputStream(redactedJPEGFile);
-                        list = new AttributeList();
-                        // we don't want to decompress it during read if we can decompress it on the fly during display (000784)
-                        list.setDecompressPixelData(!CompressedFrameDecoder.canDecompress(redactedJPEGFile));
-                        list.read(i);
-                        i.close();
-                        // do NOT delete redactedJPEGFile, since will reuse it when "saving", and also file may need to hang around for display of cached pixel data
-                        logger.debug("blackout: Create new source image after blackout of JPEG blocks");
-                        sImg = new SourceImage(list);    // remake SourceImage, in case blackout() changed the AttributeList (e.g., removed overlays)
-                    } else {
-                        logger.debug("blackout: Blackout decompressed image");
-                        usedjpegblockredaction = false;
-                        // may not have been decompressed during AttributeList reading when CompressedFrameDecoder.canDecompress(currentFile) is true,
-                        // but ImageEditUtilities.blackout() can decompress on the fly because it calls SourceImage.getBufferedImage(frame);
-                        // we like that because it uses less (esp. contiguous) memory
-                        // but we need to make sure when writing it during Save that PhotometricInterpretation is corrected, etc. vide infra
-                        ImageEditUtilities.blackout(sImg, list, shapes, burnInOverlays, usePixelPaddingBlackoutValue, useZeroBlackoutValue, specifiedBlackoutValue);
-                        changesWereMade = true;
-                        // do NOT need to recreate SourceImage from list ... already done by blackout()
-                    }
-                    FileLogger.log("DicomImageBlackout finished edit.");
-
+                    logger.debug("blackout: Blackout decompressed image");
+                    // may not have been decompressed during AttributeList reading when CompressedFrameDecoder.canDecompress(currentFile) is true,
+                    // but ImageEditUtilities.blackout() can decompress on the fly because it calls SourceImage.getBufferedImage(frame);
+                    // we like that because it uses less (esp. contiguous) memory
+                    // but we need to make sure when writing it during Save that PhotometricInterpretation is corrected, etc. vide infra
+                    ImageEditUtilities.blackout(sImg, list, shapes, burnInOverlays, usePixelPaddingBlackoutValue, useZeroBlackoutValue, specifiedBlackoutValue);
+                    changesWereMade = true;
+                    // do NOT need to recreate SourceImage from list ... already done by blackout()
                 } catch (Exception e) {
                     String msg = "Blackout failed.";
                     logger.error( msg, e);
@@ -256,7 +203,6 @@ public class DicomImageBlackout {
      */
     protected void save( File dstFile) throws Exception {
         logger.debug("Save");
-        FileLogger.log("DicomImageBlackout start save.");
 
         long startTime = System.currentTimeMillis();
         boolean success = true;
@@ -281,19 +227,8 @@ public class DicomImageBlackout {
             String transferSyntaxUID = Attribute.getSingleStringValueOrEmptyString(list, TagFromName.TransferSyntaxUID);
             try {
                 String outputTransferSyntaxUID = null;
-                if (usedjpegblockredaction && redactedJPEGFile != null) {
-                    // do not repeat the redaction, reuse redactedJPEGFile, without decompressing the pixels, so that we can update the technique stuff in the list
-                    DicomInputStream i = new DicomInputStream(redactedJPEGFile);
-                    list = new AttributeList();
-                    list.setDecompressPixelData(false);        // do not need to display it, so no need to decompress
-                    list.read(i);
-                    i.close();
-                    outputTransferSyntaxUID = TransferSyntax.JPEGBaseline;
-                } else {
-                    outputTransferSyntaxUID = TransferSyntax.ExplicitVRLittleEndian;
-                    list.correctDecompressedImagePixelModule(deferredDecompression);                    // make sure to correct even if decompression was deferred
-                    list.insertLossyImageCompressionHistoryIfDecompressed(deferredDecompression);
-                }
+                list.correctDecompressedImagePixelModule(deferredDecompression);                    // make sure to correct even if decompression was deferred
+                list.insertLossyImageCompressionHistoryIfDecompressed(deferredDecompression);
                 if (burnedInFlagAction != BurnedInAnnotationFlagAction.LEAVE_ALONE) {
                     list.remove(TagFromName.BurnedInAnnotation);
                     if (burnedInFlagAction == BurnedInAnnotationFlagAction.ADD_AS_NO_IF_SAVED
@@ -328,27 +263,26 @@ public class DicomImageBlackout {
                 list.removeMetaInformationHeaderAttributes();
                 list.remove(TagFromName.DataSetTrailingPadding);
 
-                FileMetaInformation.addFileMetaInformation(list, outputTransferSyntaxUID, aETitle);
-                list.write(tmpFile, outputTransferSyntaxUID, true/*useMeta*/, true/*useBufferedStream*/);
-
-                list = null;
-                try {
-//                    currentFile.delete();
-//                    FileUtilities.renameElseCopyTo(newFile, currentFile);
-                    FileLogger.log(String.format("Copy %s to %s", tmpFile.toString(), dstFile.toString()));
-                    FileUtilities.renameElseCopyTo(tmpFile, dstFile);
-                } catch (IOException e) {
-                    String msg = "save: unable to rename " + tmpFile + " to " + dstFile + " - not saving modifications";
-                    logger.error( msg);
-                    success = false;
-                    throw new Exception( msg, e);
+                if( compressOutput) {
+                    Compressor compressor = new Compressor();
+                    compressor.compress( list, TransferSyntax.JPEGBaseline, dstFile.getAbsolutePath());
+//                    compressor.compress( list, TransferSyntax.JPEGLossless, dstFile.getAbsolutePath());
                 }
+                else {
+                    outputTransferSyntaxUID = TransferSyntax.ExplicitVRLittleEndian;
+                    FileMetaInformation.addFileMetaInformation(list, outputTransferSyntaxUID, aETitle);
+                    list.write(tmpFile, outputTransferSyntaxUID, true/*useMeta*/, true/*useBufferedStream*/);
 
-                if (redactedJPEGFile != null) {
-                    redactedJPEGFile.delete();
-                    redactedJPEGFile = null;
+                    list = null;
+                    try {
+                        FileUtilities.renameElseCopyTo(tmpFile, dstFile);
+                    } catch (IOException e) {
+                        String msg = "save: unable to rename " + tmpFile + " to " + dstFile + " - not saving modifications";
+                        logger.error(msg);
+                        success = false;
+                        throw new Exception(msg, e);
+                    }
                 }
-                usedjpegblockredaction = false;
 
                 changesWereMade = false;
                 logger.debug("Save of " + dstFile.getAbsolutePath() + " succeeded");
@@ -359,8 +293,6 @@ public class DicomImageBlackout {
             }
         }
         logger.info("Save: total time = {}", (System.currentTimeMillis() - startTime));
-        FileLogger.log("DicomImageBlackout finished save.");
-
     }
 
     /**

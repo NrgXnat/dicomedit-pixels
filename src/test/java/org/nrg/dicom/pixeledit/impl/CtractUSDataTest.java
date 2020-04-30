@@ -30,7 +30,7 @@ public class CtractUSDataTest {
                 File src = new File( srcString);
                 File dst = new File(testdata.get(srcString));
                 DicomObjectI dobj = DicomObjectFactory.newInstance( src);
-                Rectangle2D rect = new Rectangle2D.Float(50, 50, 100, 50);
+                Rectangle2D rect = new Rectangle2D.Float(50, 50, 200, 150);
                 PixelmedPixelEditHandler handler = new PixelmedPixelEditHandler();
                 Color c = new Color(128, 128, 128);
                 handler.process(rect, c, dobj);

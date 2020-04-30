@@ -115,7 +115,17 @@
         <dependency>
             <groupId>com.dclunie</groupId>
             <artifactId>pixelmed-codec</artifactId>
-            <version>20170512</version>
+            <version>20200328</version>
+        </dependency>
+        <dependency>
+            <groupId>com.dclunie</groupId>
+            <artifactId>pixelmed-imageio</artifactId>
+            <version>20200328</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-compress</artifactId>
+            <version>1.12</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>

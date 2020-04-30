@@ -55,6 +55,8 @@ class DicomImageBlackoutTest {
     }
 
     @Test
+    @Disabled
+    // not blocking any compressed now.
     public void testTxferSyntaxFilterReject() {
         try {
             List<DicomImageBlackoutTest.Data> dataList = new ArrayList<>();
@@ -101,11 +103,11 @@ class DicomImageBlackoutTest {
             dataList.add( new Data("single-frame/US-evbe-rgb-8bits.dcm", "/tmp/decompressed/single-frame/US-evbe-rgb-8bits.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
             dataList.add( new Data("single-frame/US-evle-mono2-8bits.dcm", "/tmp/decompressed/single-frame/US-evle-mono2-8bits.dcm", new Rectangle2D.Float(700, 400, 200, 200)));
             dataList.add( new Data("single-frame/US-evle-rgb-8bits.dcm", "/tmp/decompressed/single-frame/US-evle-rgb-8bits.dcm", new Rectangle2D.Float(100, 10, 50, 50)));
-//            dataList.add( new Data("multi-frame/us-rle-8bit.dcm", "/tmp/compressed/multi-frame/us-rle-8bit.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
-//            dataList.add( new Data("multi-frame/US-rle-pal-8bits.dcm", "/tmp/compressed/multi-frame/US-rle-pal-8bits.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
-//            dataList.add( new Data("multi-frame/xa-jpeg1.dcm", "/tmp/compressed/multi-frame/xa-jpeg1.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
+            dataList.add( new Data("multi-frame/us-rle-8bit.dcm", "/tmp/compressed/multi-frame/us-rle-8bit.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
+            dataList.add( new Data("multi-frame/US-rle-pal-8bits.dcm", "/tmp/compressed/multi-frame/US-rle-pal-8bits.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
+            dataList.add( new Data("multi-frame/xa-jpeg1.dcm", "/tmp/compressed/multi-frame/xa-jpeg1.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
             dataList.add( new DicomImageBlackoutTest.Data("multi-frame/us-evle-rgb-8bit.dcm", "/tmp/decompressed/multi-frame/us-evle-rgb-8bit.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
-//            dataList.add( new DicomImageBlackoutTest.Data("single-frame/US-jpg-ybr-8bits.dcm", "/tmp/compressed/single-frame/US-jpg-ybr-8bits.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
+            dataList.add( new DicomImageBlackoutTest.Data("single-frame/US-jpg-ybr-8bits.dcm", "/tmp/compressed/single-frame/US-jpg-ybr-8bits.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
 
             DicomImageBlackout dicomImageBlackout = new DicomImageBlackout();
             Vector shapes = new Vector();
