@@ -4,12 +4,12 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.7-ACTIVE-SNAPSHOT</version>
+        <version>1.8.0</version>
     </parent>
 
     <groupId>org.nrg.dicom</groupId>
     <artifactId>pixelEditor</artifactId>
-    <version>1.2.0-SNAPSHOT</version>
+    <version>1.2.0</version>
 
     <name>pixelEditor</name>
     <description>
@@ -73,53 +73,43 @@
         <dependency>
             <groupId>org.nrg.dicom</groupId>
             <artifactId>mizer</artifactId>
-            <version>1.1.1</version>
         </dependency>
         <dependency>
             <groupId>org.nrg.dicom</groupId>
             <artifactId>dicom-edit6</artifactId>
-            <version>1.1.1</version>
         </dependency>
         <dependency>
             <groupId>com.dclunie</groupId>
             <artifactId>pixelmed</artifactId>
-            <version>nrg-20200327</version>
         </dependency>
         <dependency>
             <groupId>com.dclunie</groupId>
             <artifactId>pixelmed-codec</artifactId>
-            <version>20200328</version>
         </dependency>
         <dependency>
             <groupId>com.dclunie</groupId>
             <artifactId>pixelmed-imageio</artifactId>
-            <version>20200328</version>
         </dependency>
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-compress</artifactId>
-            <version>1.12</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
-            <version>1.7.26</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-log4j12</artifactId>
-            <version>1.7.26</version>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-api</artifactId>
-            <version>5.5.2</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-engine</artifactId>
-            <version>5.5.2</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

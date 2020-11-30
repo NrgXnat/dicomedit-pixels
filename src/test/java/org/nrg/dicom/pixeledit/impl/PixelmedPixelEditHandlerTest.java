@@ -1,5 +1,6 @@
 package org.nrg.dicom.pixeledit.impl;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
@@ -60,6 +61,7 @@ class PixelmedPixelEditHandlerTest {
     }
 
     @Test
+    @Disabled("Loads DICOM files from local folders")
     void processDarkoData() {
         try {
             List<Data> dataList = new ArrayList<>();

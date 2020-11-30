@@ -3,6 +3,7 @@ package org.nrg.dicom.pixeledit.impl;
 import com.pixelmed.dicom.*;
 import com.pixelmed.display.ImageEditUtilities;
 import com.pixelmed.display.SourceImage;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Color;
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class PixelmedLibTest {
 
     @Test
+    @Disabled("Loads DICOM files from local folders")
     public void anon() {
         String srcData = "/Users/drm/projects/nrg/dicomedit6/test-pixanon-us/nema_us/orig/view0002";
         String dstData = "/Users/drm/projects/nrg/dicomedit6/test-pixanon-us/nema_us/anon/view0002";

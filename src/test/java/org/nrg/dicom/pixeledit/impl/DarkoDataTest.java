@@ -1,5 +1,8 @@
 package org.nrg.dicom.pixeledit.impl;
 
+import static org.junit.jupiter.api.Assertions.fail;
+
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
@@ -12,11 +15,9 @@ import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.fail;
-
 public class DarkoDataTest {
-
     @Test
+    @Disabled("Loads DICOM files from local folders")
     public void process() {
         try {
             Map<String, String> testdata = new HashMap<>();
@@ -25,16 +26,18 @@ public class DarkoDataTest {
 //            testdata.put("/Users/drm/Downloads/sample2-slim/1/1.2.840.113654.2.45.2.108105-1-5-2ypk0a.dcm", "/tmp/pe.dcm");
 
             ClassLoader loader = PixelmedPixelEditHandler.class.getClassLoader();
-            for( String srcString: testdata.keySet()) {
-                File src = new File( srcString);
-                File dst = new File(testdata.get(srcString));
-                DicomObjectI dobj = DicomObjectFactory.newInstance( src);
-                Rectangle2D rect = new Rectangle2D.Float(50, 50, 100, 50);
+            for (String srcString : testdata.keySet()) {
+                File                     src     = new File(srcString);
+                File                     dst     = new File(testdata.get(srcString));
+                DicomObjectI             dobj    = DicomObjectFactory.newInstance(src);
+                Rectangle2D              rect    = new Rectangle2D.Float(50, 50, 100, 50);
                 PixelmedPixelEditHandler handler = new PixelmedPixelEditHandler();
-                Color c = new Color(128, 128, 128);
+                Color                    c       = new Color(128, 128, 128);
                 handler.process(rect, c, dobj);
-                if( ! dst.getParentFile().exists()) Files.createDirectories( dst.getParentFile().toPath());
-                dobj.write( new FileOutputStream( dst));
+                if (!dst.getParentFile().exists()) {
+                    Files.createDirectories(dst.getParentFile().toPath());
+                }
+                dobj.write(new FileOutputStream(dst));
             }
         } catch (Exception e) {
             e.printStackTrace();
