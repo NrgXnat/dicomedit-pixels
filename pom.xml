@@ -9,7 +9,7 @@
 
     <groupId>org.nrg.dicom</groupId>
     <artifactId>pixelEditor</artifactId>
-    <version>1.2.0</version>
+    <version>${nrg.dicom.pixeleditor.version}</version>
 
     <name>pixelEditor</name>
     <description>
