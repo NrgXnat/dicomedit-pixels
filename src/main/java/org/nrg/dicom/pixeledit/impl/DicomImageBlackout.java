@@ -202,16 +202,16 @@ public class DicomImageBlackout {
      * @throws Exception
      */
     protected void save( File dstFile) throws Exception {
-        logger.debug("Save");
+        logger.debug("Save to {}", dstFile);
 
         long startTime = System.currentTimeMillis();
         boolean success = true;
         try {
             sImg.close();        // in case memory-mapped pixel data open; would inhibit Windows rename or copy/reopen otherwise
             sImg = null;
-            System.gc();         // cannot guarantee that buffers will be released, causing problems on Windows, but try ... http://bugs.sun.com/bugdatabase/view_bug.do?bug_id=4715154 :(
-            System.runFinalization();
-            System.gc();
+//            System.gc();         // cannot guarantee that buffers will be released, causing problems on Windows, but try ... http://bugs.sun.com/bugdatabase/view_bug.do?bug_id=4715154 :(
+//            System.runFinalization();
+//            System.gc();
         } catch (Throwable t) {
             logger.error("Save: unable to close image - not saving modifications");
             success = false;
@@ -275,6 +275,7 @@ public class DicomImageBlackout {
 
                     list = null;
                     try {
+                        logger.debug("Replace dstFile {} with tmpFile {}", dstFile, tmpFile);
                         FileUtilities.renameElseCopyTo(tmpFile, dstFile);
                     } catch (IOException e) {
                         String msg = "save: unable to rename " + tmpFile + " to " + dstFile + " - not saving modifications";

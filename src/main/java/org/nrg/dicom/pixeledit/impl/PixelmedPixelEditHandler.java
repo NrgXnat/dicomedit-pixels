@@ -26,7 +26,11 @@ import java.util.Vector;
 public class PixelmedPixelEditHandler extends SimpleRectanglePixelEditHandler {
     private static final Logger logger = LoggerFactory.getLogger( PixelmedPixelEditHandler.class);
 
-    private DicomImageBlackout dicomImageBlackout = new DicomImageBlackout();
+    private DicomImageBlackout dicomImageBlackout;
+
+    public PixelmedPixelEditHandler() {
+        this.dicomImageBlackout = new DicomImageBlackout();
+    }
 
     @Override
     public void process(Rectangle2D rect, Color color, DicomObjectI dobj) throws MizerException {
