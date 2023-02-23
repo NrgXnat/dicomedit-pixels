@@ -16,22 +16,15 @@ import java.util.Vector;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
+// Handy during dev.
 public class PixelmedLibTest {
 
-    @Test
-    @Disabled("Loads DICOM files from local folders")
+//    @Test
+//    @Disabled("Loads DICOM files from local folders")
     public void anon() {
         String srcData = "/Users/drm/projects/nrg/dicomedit6/test-pixanon-us/nema_us/orig/view0002";
         String dstData = "/Users/drm/projects/nrg/dicomedit6/test-pixanon-us/nema_us/anon/view0002";
         process( srcData, dstData);
-    }
-
-    public static void main(String[] args) {
-        String srcFile = args[0];
-        String dstFile = args[1];
-
-        PixelmedLibTest libTest = new PixelmedLibTest();
-        libTest.process( srcFile, dstFile);
     }
 
     public void process( String srcData, String dstData ) {

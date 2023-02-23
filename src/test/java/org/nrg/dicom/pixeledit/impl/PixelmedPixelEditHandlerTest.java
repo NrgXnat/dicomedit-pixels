@@ -2,58 +2,35 @@ package org.nrg.dicom.pixeledit.impl;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.nrg.dicom.mizer.objects.DicomObjectFactory;
-import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicom.pixeledit.validation.PixelDataValidator;
+import org.nrg.dicom.pixeledit.validation.RedactedPixelValueTest;
+import org.nrg.dicom.pixeledit.validation.impl.BasePixelDataValidator;
 
 import java.awt.Color;
-import java.awt.Shape;
 import java.awt.geom.Rectangle2D;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class PixelmedPixelEditHandlerTest {
 
     @Test
-    void process() {
+    void singleframe_ivle_mono2_12bits() {
         try {
-            List<Data> dataList = new ArrayList<>();
-            // passes
-            dataList.add( new Data("single-frame/CT-ivle-mono2-12bits.dcm", "/tmp/decompressed/single-frame/CT-ivle-mono2-12bits.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
-            // passes
-            dataList.add( new Data("single-frame/US-evbe-rgb-8bits.dcm", "/tmp/decompressed/single-frame/US-evbe-rgb-8bits.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
-            // passes
-            dataList.add( new Data("single-frame/US-evle-mono2-8bits.dcm", "/tmp/decompressed/single-frame/US-evle-mono2-8bits.dcm", new Rectangle2D.Float(700, 400, 200, 200)));
-            // passes
-            dataList.add( new Data("single-frame/US-evle-rgb-8bits.dcm", "/tmp/decompressed/single-frame/US-evle-rgb-8bits.dcm", new Rectangle2D.Float(100, 10, 50, 50)));
-            // fails
-            dataList.add( new Data("multi-frame/us-rle-8bit.dcm", "/tmp/decompressed/multi-frame/us-rle-8bit.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
-            // fails
-            dataList.add( new Data("multi-frame/US-rle-pal-8bits.dcm", "/tmp/decompressed/multi-frame/US-rle-pal-8bits.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
-            // fails
-            dataList.add( new Data("multi-frame/xa-jpeg1.dcm", "/tmp/decompressed/multi-frame/xa-jpeg1.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
-            // passes
-            dataList.add( new Data("multi-frame/us-evle-rgb-8bit.dcm", "/tmp/decompressed/multi-frame/us-evle-rgb-8bit.dcm", new Rectangle2D.Float(200, 200, 100, 100)));
-//            dataList.add( new Data("IMG1.dcm", "/tmp/decompressed/multi-frame/us-evle-rgb-8bit.dcm", new Rectangle2D.Float(120, 20, 40, 40)));
+            String src = "single-frame/CT-ivle-mono2-12bits.dcm";
+            String dst = "/tmp/decompressed/single-frame/CT-ivle-mono2-12bits.dcm";
+            PixelEditTestParams params = new PixelEditTestParams(src, dst, new Rectangle2D.Float(200, 200, 100, 100), new Color(128, 128, 128));
 
-            ClassLoader loader = PixelmedPixelEditHandler.class.getClassLoader();
-            for( Data data: dataList) {
-                File src = new File(loader.getResource( data.inputFileName).toURI());
-                File dst = new File( data.outputFileName);
-                DicomObjectI dobj = DicomObjectFactory.newInstance( src);
-                Rectangle2D rect = (Rectangle2D) data.shape;
-                PixelmedPixelEditHandler dbpeh = new PixelmedPixelEditHandler();
-                Color c = new Color(128, 128, 128);
-                dbpeh.process(rect, c, dobj);
-                if( ! dst.getParentFile().exists()) Files.createDirectories( dst.getParentFile().toPath());
-                dobj.write( new FileOutputStream( dst));
-            }
+            PixelEditTestProcessor processor = new PixelEditTestProcessor();
+
+            processor.process( params);
+            PixelDataValidator validator = new BasePixelDataValidator( src, dst);
+            validator.testPixelData(new RedactedPixelValueTest() {
+                @Override
+                public boolean isRedactedRegion(int x, int y, int z) {
+                    return  x >= 200 && x < 300 && y >= 200 && y < 300 ;
+                }
+            });
+
         } catch (Exception e) {
             e.printStackTrace();
             fail("Unexpected exception: " + e);
@@ -61,38 +38,180 @@ class PixelmedPixelEditHandlerTest {
     }
 
     @Test
-    @Disabled("Loads DICOM files from local folders")
-    void processDarkoData() {
+    void singleframe_evbe_rgb_8bits() {
         try {
-            List<Data> dataList = new ArrayList<>();
-            dataList.add( new Data("darkoData/1.2.840.113654.2.45.2.108105-1-1-2z65o7.dcm", "/tmp/darko/pe.dcm", new Rectangle2D.Float(50, 50, 100, 100)));
+            String src = "single-frame/US-evbe-rgb-8bits.dcm";
+            String dst = "/tmp/decompressed/single-frame/US-evbe-rgb-8bits.dcm";
+            PixelEditTestParams params = new PixelEditTestParams(src, dst, new Rectangle2D.Float(200, 200, 100, 100), new Color(128, 128, 128));
 
-            ClassLoader loader = PixelmedPixelEditHandler.class.getClassLoader();
-            for( Data data: dataList) {
-                File src = new File(loader.getResource( data.inputFileName).toURI());
-                File dst = new File( data.outputFileName);
-                DicomObjectI dobj = DicomObjectFactory.newInstance( src);
-                Rectangle2D rect = (Rectangle2D) data.shape;
-                PixelmedPixelEditHandler dbpeh = new PixelmedPixelEditHandler();
-                Color c = new Color(128, 128, 128);
-                dbpeh.process(rect, c, dobj);
-                if( ! dst.getParentFile().exists()) Files.createDirectories( dst.getParentFile().toPath());
-                dobj.write( new FileOutputStream( dst));
-            }
+            PixelEditTestProcessor processor = new PixelEditTestProcessor();
+
+            processor.process( params);
+            PixelDataValidator validator = new BasePixelDataValidator( src, dst);
+            validator.testPixelData(new RedactedPixelValueTest() {
+                @Override
+                public boolean isRedactedRegion(int x, int y, int z) {
+                    return  x >= 200 && x < 300 && y >= 200 && y < 300 ;
+                }
+            });
+
         } catch (Exception e) {
             e.printStackTrace();
             fail("Unexpected exception: " + e);
         }
     }
 
-    public class Data {
-        String inputFileName;
-        String outputFileName;
-        Shape shape;
-        public Data( String i, String o, Shape s) {
-            inputFileName = i;
-            outputFileName = o;
-            shape = s;
+    @Test
+    void singleframe_evle_mono2_8bits() {
+        try {
+            String src = "single-frame/US-evle-mono2-8bits.dcm";
+            String dst = "/tmp/decompressed/single-frame/US-evle-mono2-8bits.dcm";
+            PixelEditTestParams params = new PixelEditTestParams(src, dst, new Rectangle2D.Float(700, 400, 200, 200), new Color(128, 128, 128));
+
+            PixelEditTestProcessor processor = new PixelEditTestProcessor();
+
+            processor.process( params);
+            PixelDataValidator validator = new BasePixelDataValidator( src, dst);
+            validator.testPixelData(new RedactedPixelValueTest() {
+                @Override
+                public boolean isRedactedRegion(int x, int y, int z) {
+                    return  x >= 700 && x < 900 && y >= 400 && y < 600 ;
+                }
+            });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Unexpected exception: " + e);
         }
     }
+
+    @Test
+    void singleframe_evle_rgb_8bits() {
+        try {
+            String src = "single-frame/US-evle-rgb-8bits.dcm";
+            String dst = "/tmp/decompressed/single-frame/US-evle-rgb-8bits.dcm";
+            PixelEditTestParams params = new PixelEditTestParams(src, dst, new Rectangle2D.Float(100, 10, 50, 50), new Color(128, 128, 128));
+
+            PixelEditTestProcessor processor = new PixelEditTestProcessor();
+
+            processor.process( params);
+            PixelDataValidator validator = new BasePixelDataValidator( src, dst);
+            validator.testPixelData(new RedactedPixelValueTest() {
+                @Override
+                public boolean isRedactedRegion(int x, int y, int z) {
+                    return  x >= 100 && x < 150 && y >= 10 && y < 60 ;
+                }
+            });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Unexpected exception: " + e);
+        }
+    }
+
+    @Test
+    @Disabled
+        // ImageJ can not open the compressed source image to do validation.
+        // Manually viewing the processed image shows success.
+    void multiframe_rle_8bit() {
+        try {
+            String src = "multi-frame/us-rle-8bit.dcm";
+            String dst = "/tmp/decompressed/multi-frame/us-rle-8bit.dcm";
+            PixelEditTestParams params = new PixelEditTestParams(src, dst, new Rectangle2D.Float(50, 50, 400, 200), new Color(128, 128, 128));
+
+            PixelEditTestProcessor processor = new PixelEditTestProcessor();
+
+            processor.process( params);
+            PixelDataValidator validator = new BasePixelDataValidator( src, dst);
+            validator.testPixelData(new RedactedPixelValueTest() {
+                @Override
+                public boolean isRedactedRegion(int x, int y, int z) {
+                    return  x >= 50 && x < 450 && y >= 50 && y < 250 ;
+                }
+            });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Unexpected exception: " + e);
+        }
+    }
+
+    @Test
+    @Disabled
+        // ImageJ can not open the compressed source image to do validation.
+        // Manually viewing the processed image shows success.
+    void multiframe_rle_pal_8bit() {
+        try {
+            String src = "multi-frame/US-rle-pal-8bits.dcm";
+            String dst = "/tmp/decompressed/multi-frame/US-rle-pal-8bits.dcm";
+            PixelEditTestParams params = new PixelEditTestParams(src, dst, new Rectangle2D.Float(200, 200, 100, 100), new Color(128, 128, 128));
+
+            PixelEditTestProcessor processor = new PixelEditTestProcessor();
+
+            processor.process( params);
+            PixelDataValidator validator = new BasePixelDataValidator( src, dst);
+            validator.testPixelData(new RedactedPixelValueTest() {
+                @Override
+                public boolean isRedactedRegion(int x, int y, int z) {
+                    return  x >= 200 && x < 300 && y >= 200 && y < 300 ;
+                }
+            });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Unexpected exception: " + e);
+        }
+    }
+
+    @Test
+    @Disabled
+        // ImageJ can not open the compressed source image to do validation.
+        // Manually viewing the processed image shows success.
+    void multiframe_jpeg1() {
+        try {
+            String src = "multi-frame/xa-jpeg1.dcm";
+            String dst = "/tmp/decompressed/multi-frame/xa-jpeg1.dcm";
+            PixelEditTestParams params = new PixelEditTestParams(src, dst, new Rectangle2D.Float(200, 200, 100, 100), new Color(128, 128, 128));
+
+            PixelEditTestProcessor processor = new PixelEditTestProcessor();
+
+            processor.process( params);
+            PixelDataValidator validator = new BasePixelDataValidator( src, dst);
+            validator.testPixelData(new RedactedPixelValueTest() {
+                @Override
+                public boolean isRedactedRegion(int x, int y, int z) {
+                    return  x >= 200 && x < 300 && y >= 200 && y < 300 ;
+                }
+            });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Unexpected exception: " + e);
+        }
+    }
+
+    @Test
+    void multiframe_evle_rgb_8bit() {
+        try {
+            String src = "multi-frame/us-evle-rgb-8bit.dcm";
+            String dst = "/tmp/decompressed/multi-frame/us-evle-rgb-8bit.dcm";
+            PixelEditTestParams params = new PixelEditTestParams(src, dst, new Rectangle2D.Float(200, 200, 100, 100), new Color(128, 128, 128));
+
+            PixelEditTestProcessor processor = new PixelEditTestProcessor();
+
+            processor.process( params);
+            PixelDataValidator validator = new BasePixelDataValidator( src, dst);
+            validator.testPixelData(new RedactedPixelValueTest() {
+                @Override
+                public boolean isRedactedRegion(int x, int y, int z) {
+                    return  x >= 200 && x < 300 && y >= 200 && y < 300 ;
+                }
+            });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Unexpected exception: " + e);
+        }
+    }
+
 }
